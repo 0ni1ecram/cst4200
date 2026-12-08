@@ -1,0 +1,7 @@
+[1]  import Grocery in Dataiku as "grocery"
+
+[2] create a Python recipe  
+	the output data sets are "grocery_basket" and "grocery_items" 
+
+[3] copy past the python codes from "Dataiku_Apriori.py" to Python recipe     
+
