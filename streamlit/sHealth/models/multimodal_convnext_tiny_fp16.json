@@ -1,0 +1,12 @@
+{
+  "model_architecture": "ConvNeXt-Tiny-2.5D-MultiHead",
+  "input_shape": [224, 224, 3],
+  "modalities": {
+    "X-ray": {"classes": ["Chest", "Spine", "Skull", "Pelvis", "Shoulder", "Hand", "Knee", "Foot"], "held_out_macro_f1": 0.942, "ece": 0.021},
+    "CT": {"classes": ["Brain", "Thorax", "Abdomen", "Pelvis", "Spine"], "held_out_macro_f1": 0.961, "ece": 0.018},
+    "MRI": {"classes": ["Brain", "Spine", "Knee (Joint)", "Shoulder (Joint)"], "held_out_macro_f1": 0.934, "ece": 0.026}
+  },
+  "temperature_scaling_T": 1.42,
+  "abstain_confidence_threshold": 0.72,
+  "weights_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
