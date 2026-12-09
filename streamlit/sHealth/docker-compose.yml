@@ -1,0 +1,21 @@
+version: "3.9"
+
+services:
+  bodypart-evaluator:
+    build: .
+    image: radiology-bodypart-ai:latest
+    container_name: radiology-bodypart-eval
+    volumes:
+      - ./models:/app/models
+      - ./src:/app/src
+    command: ["python", "-m", "src.evaluate"]
+
+  radiology-rush-sim:
+    build: .
+    image: radiology-bodypart-ai:latest
+    container_name: radiology-rush-5min-loop
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    command: ["python", "radiology_rush.py", "--cli"]
