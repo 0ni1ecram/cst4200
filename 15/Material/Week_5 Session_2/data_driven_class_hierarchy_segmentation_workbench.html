@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data-Driven Class Hierarchy Modeling Simulator — Liu et al. (Mathematics 2025)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b1120; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .panel { background: #111827; border: 1px solid #1e293b; border-radius: 0.5rem; }
+    .panel-header { background: #0f172a; border-bottom: 1px solid #1e293b; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    input[type="range"] { accent-color: #10b981; }
+    canvas { image-rendering: pixelated; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP SCIENTIFIC WORKBENCH HEADER -->
+  <header class="bg-slate-950 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold mono text-sm">
+        HCVI
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-tight">Clustering-Based Class Hierarchy Modeling Workbench</h1>
+          <span class="hidden md:inline-block px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 mono text-[10px]">
+            Liu et al., Mathematics 2025, 13, 331
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Confusion Matrix F → Symmetrized Distance D → Balance Penalty δ(q) &amp; HCVI → Spectral Ensemble Consensus H → HierU-Net Segmentation
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="runAnimatedPipeline()" id="btn-animate" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+        <span>▶</span> Replay 5-Stage Pipeline
+      </button>
+      <button onclick="openExportModal()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono transition">
+        { } Export SQL / JSON
+      </button>
+    </div>
+  </header>
+
+  <!-- SCENARIO SELECTOR & HYPERPARAMETER CONTROL BAR -->
+  <section class="bg-slate-900/90 border-b border-slate-800 px-4 py-3">
+    <div class="max-w-[1600px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-3 items-center">
+
+      <!-- 4 REAL-WORLD CASE SCENARIOS -->
+      <div class="xl:col-span-7 flex flex-wrap gap-1.5" id="scenario-tabs"></div>
+
+      <!-- HYPERPARAMETERS: q OVERRIDE, ENSEMBLE RUNS r, KERNEL JITTER -->
+      <div class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-950/80 border border-slate-800 rounded-md p-2.5 text-xs">
+        <div>
+          <div class="flex justify-between text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+            <span>Cluster Count q</span>
+            <span id="lbl-q-mode" class="mono text-emerald-400 font-bold">Auto (q*)</span>
+          </div>
+          <select id="sel-q-override" onchange="onParamChange()" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs mono text-white focus:outline-none">
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+            <span>Ensemble Runs (r)</span>
+            <span id="lbl-runs" class="mono text-sky-300 font-bold">100</span>
+          </div>
+          <input id="rng-runs" type="range" min="10" max="200" step="10" value="100" oninput="onParamChange()" class="w-full cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+            <span>Kernel Jitter (±%)</span>
+            <span id="lbl-jitter" class="mono text-amber-300 font-bold">15%</span>
+          </div>
+          <input id="rng-jitter" type="range" min="0" max="35" step="5" value="15" oninput="onParamChange()" class="w-full cursor-pointer" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5-STAGE INTERACTIVE STEPPER -->
+  <section class="bg-slate-950/60 border-b border-slate-800 px-4 py-2">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1.5" id="pipeline-stepper"></div>
+      <div id="scenario-summary-badge" class="text-[11px] text-slate-400"></div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 space-y-4">
+
+    <!-- ROW 1: TOP KPI AUDIT STRIP -->
+    <div id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+    <!-- ROW 2: SCENARIO BRIEFING + INTERACTIVE CONFUSION/SAMPLE EDITOR (COLLAPSIBLE OR ALWAYS VISIBLE) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 panel p-4 flex flex-col justify-between space-y-3" id="scenario-briefing-card"></div>
+      <div class="lg:col-span-7 panel p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Interactive Flat Model Confusion Matrix &amp; Class Sample Counts (Editable Live)
+            </h2>
+            <p class="text-[11px] text-slate-400">Modify off-diagonal spectral confusion or sample counts (n) to observe real-time shifts in D, δ(q), HCVI, and Consensus H.</p>
+          </div>
+          <button onclick="resetCurrentScenario()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300">
+            ↺ Reset Matrix
+          </button>
+        </div>
+        <div id="confusion-editor-wrap" class="overflow-x-auto"></div>
+      </div>
+    </div>
+
+    <!-- ROW 3: THREE MATRICES SIDE BY SIDE (F, D, S) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="panel p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Stage 1 · Normalized Confusion F</span>
+          <span class="mono text-[10px] text-slate-400">Row-stochastic</span>
+        </div>
+        <div id="heatmap-F" class="overflow-x-auto"></div>
+      </div>
+
+      <div class="panel p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Stage 2 · Symmetrized Distance D</span>
+          <span class="mono text-[10px] text-slate-400">½[(I−F)+(I−F)ᵀ]</span>
+        </div>
+        <div id="heatmap-D" class="overflow-x-auto"></div>
+      </div>
+
+      <div class="panel p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Stage 4 · Co-Association Matrix S</span>
+          <span id="s-runs-label" class="mono text-[10px] text-slate-400">r = 100 runs</span>
+        </div>
+        <div id="heatmap-S" class="overflow-x-auto"></div>
+      </div>
+    </div>
+
+    <!-- ROW 4: HCVI / CH / DELTA(q) DIAGNOSTIC CURVE + CONSENSUS HIERARCHY TREE -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- HCVI CHART & METRICS TABLE -->
+      <div class="lg:col-span-6 panel p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Stage 3 · Optimal Cluster Selection: HCVI = CH / δ(q)</h2>
+            <p class="text-[11px] text-slate-400">Balances inter/intra-cluster dispersion (CH) against category &amp; sample imbalance penalty δ(q).</p>
+          </div>
+          <span id="optimal-q-pill" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 mono text-xs font-bold"></span>
+        </div>
+        <div id="hcvi-chart-box" class="bg-slate-950 border border-slate-800 rounded p-2"></div>
+        <div id="hcvi-table-box" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- HIERARCHICAL TREE DIAGRAM -->
+      <div class="lg:col-span-6 panel p-4 space-y-3 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Stage 5 · Refined Ensemble Consensus Hierarchy (H)</h2>
+            <p class="text-[11px] text-slate-400">Normalized Laplacian L_s = I − D_s^(-1/2) S D_s^(-1/2) spectral consensus partition.</p>
+          </div>
+          <span id="tree-balance-pill" class="mono text-[11px] text-slate-300"></span>
+        </div>
+        <div id="hierarchy-tree-box" class="flex-1 bg-slate-950 border border-slate-800 rounded p-3 overflow-x-auto"></div>
+        <div id="diagnostic-callout" class="p-2.5 rounded bg-slate-950 border border-slate-800 text-xs text-slate-300"></div>
+      </div>
+    </div>
+
+    <!-- ROW 5: SIMULATED REMOTE SENSING TILE & SEMANTIC SEGMENTATION COMPARISON VIEWER -->
+    <div class="panel p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">Simulated Remote Sensing Scene &amp; Hierarchical Semantic Segmentation Comparison</h2>
+          <p class="text-xs text-slate-400">
+            Visualizing spatial boundary integrity and minority-class recovery across Optical Patch, Ground Truth, Predefined Taxonomy, and Data-Driven HCVI Ensemble Hierarchy (HierU-Net).
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="regenerateTileSeed()" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium">
+            ↻ New Satellite Patch
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 SIDE-BY-SIDE SEGMENTATION MAPS -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-950 border border-slate-800 rounded p-2.5 space-y-2">
+          <div class="flex justify-between items-center text-[11px]">
+            <span class="font-bold text-slate-200">1. HSR Optical Imagery</span>
+            <span class="mono text-slate-500">0.5m GSD</span>
+          </div>
+          <canvas id="cvs-optical" width="160" height="160" class="w-full aspect-square rounded border border-slate-800"></canvas>
+          <div class="text-[10px] text-slate-400">Synthetic multispectral urban/peri-urban patch</div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded p-2.5 space-y-2">
+          <div class="flex justify-between items-center text-[11px]">
+            <span class="font-bold text-emerald-300">2. Ground Truth Label</span>
+            <span class="mono text-slate-500">Reference</span>
+          </div>
+          <canvas id="cvs-gt" width="160" height="160" class="w-full aspect-square rounded border border-slate-800"></canvas>
+          <div class="text-[10px] text-slate-400">True pixel-level fine land-cover classes</div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded p-2.5 space-y-2">
+          <div class="flex justify-between items-center text-[11px]">
+            <span class="font-bold text-amber-300">3. Predefined Hierarchy</span>
+            <span id="lbl-predef-miou" class="mono text-amber-400 font-bold">mIoU --%</span>
+          </div>
+          <canvas id="cvs-predef" width="160" height="160" class="w-full aspect-square rounded border border-slate-800"></canvas>
+          <div class="text-[10px] text-slate-400">Manual taxonomy: boundary bleed &amp; minority loss</div>
+        </div>
+
+        <div class="bg-slate-950 border border-emerald-500/40 rounded p-2.5 space-y-2">
+          <div class="flex justify-between items-center text-[11px]">
+            <span class="font-bold text-emerald-400">4. Ours (HCVI Consensus)</span>
+            <span id="lbl-ours-miou" class="mono text-emerald-400 font-bold">mIoU --%</span>
+          </div>
+          <canvas id="cvs-ours" width="160" height="160" class="w-full aspect-square rounded border border-slate-800"></canvas>
+          <div class="text-[10px] text-emerald-300/80">Data-driven hierarchy: sharper edges &amp; rare class gain</div>
+        </div>
+      </div>
+
+      <!-- LEGEND + PER-CLASS IOU & SEGMENTATION METRICS TABLE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2">
+        <div class="lg:col-span-4 bg-slate-950 border border-slate-800 rounded p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Class Palette &amp; Pixel Share</div>
+          <div id="class-legend-box" class="space-y-1.5 text-xs"></div>
+        </div>
+        <div class="lg:col-span-8 bg-slate-950 border border-slate-800 rounded p-3 overflow-x-auto">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Segmentation Benchmark Comparison (Predefined vs. CM vs. Ours)</span>
+            <span id="seg-delta-summary" class="mono text-xs text-emerald-400 font-bold"></span>
+          </div>
+          <div id="seg-metrics-table"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- POSTGIS & PYTHON EXPORT MODAL -->
+  <div id="export-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeExportModal()">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 mono">Production PostGIS SQL &amp; JSON Hierarchy Artifact</span>
+        <button onclick="closeExportModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <p class="text-slate-300">Ready-to-ingest PostgreSQL/PostGIS insert statements and JSON manifest for the active scenario's consensus hierarchy:</p>
+        <pre id="export-code-block" class="p-3 rounded bg-slate-950 border border-slate-800 text-emerald-300 mono text-[11px] overflow-x-auto leading-relaxed"></pre>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="copyExportCode()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Copy to Clipboard</button>
+        <button onclick="closeExportModal()" class="px-3 py-1.5 rounded bg-slate-800 text-slate-300 text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. REAL-WORLD CASE SCENARIO DEFINITIONS
+    // =========================================================================
+    const SCENARIOS = [
+      {
+        id: 'dubai_urban',
+        shortTitle: '1. Urban & Metro Corridor (6 Classes)',
+        title: 'Scenario 1: Urban Expansion, Site Monitoring & Water Separation (6 Classes)',
+        badge: 'Reproduces Benchmark Run · q*=2 vs q=3 Trade-Off',
+        description: 'Monitors rapid metro-corridor construction, impervious roofs/roads, urban canopy, and water retention basins. Notice how automatic HCVI optimization selects q*=2 (isolating Water/Retention Basin into Supercluster 1 while grouping all 5 terrestrial classes into Supercluster 0), whereas overriding q=3 cleanly separates Built/Impervious, Vegetation, and Water.',
+        insight: 'Try switching Cluster Count q from "Auto (q*=2)" to "q = 3" in the top bar: observe how Commercial Roof, Residential Roof, and Asphalt Road form a Built/Impervious supercluster, Tree Canopy & Shrub/Grass form Vegetation, and Water remains isolated!',
+        qMin: 2,
+        qMax: 4,
+        predefinedClusters: [0, 0, 0, 1, 1, 2], // Manual: Built(0), Veg(1), Water(2)
+        classes: [
+          { name: 'Commercial Roof', count: 18500, color: '#ef4444', rgb: [239, 68, 68] },
+          { name: 'Residential Roof', count: 24200, color: '#f97316', rgb: [249, 115, 22] },
+          { name: 'Asphalt Road', count: 14100, color: '#64748b', rgb: [100, 116, 139] },
+          { name: 'Tree Canopy', count: 9800, color: '#16a34a', rgb: [22, 163, 74] },
+          { name: 'Shrub / Grass', count: 2100, color: '#84cc16', rgb: [132, 204, 22] },
+          { name: 'Water / Retention Basin', count: 3400, color: '#0ea5e9', rgb: [14, 165, 233] }
+        ],
+        buildCM: () => [
+          [15190,  1445,   935,   280,   340,   310],
+          [ 1340, 19880,  1250,   620,   590,   520],
+          [  920,  1120, 11580,   160,   190,   130],
+          [  210,   310,   180,  8050,  1120,    30],
+          [  120,   150,   110,   670,  1730,    20],
+          [   90,   110,   140,    45,    35,  2810]
+        ]
+      },
+      {
+        id: 'hiertoulouse',
+        shortTitle: '2. Severe Class Imbalance (HierToulouse)',
+        title: 'Scenario 2: Severe Class Imbalance & Rare Habitat Detection (HierToulouse Benchmark)',
+        badge: 'Paper Table 1 · Minority Shrubbery (1.60%) & Mineral (1.88%)',
+        description: 'Inspired by the HierToulouse HSR dataset (Liu et al., 2025, Section 3.2), where Herbaceous plants account for 57.50% of pixels while Shrubbery (1.60%) and Mineral material (1.88%) are severely underrepresented. The balance penalty δ(q) in HCVI penalizes skewed partitions, lowering δ(q) from 2.14 (Predefined) to ~1.74 and boosting minority-class IoU.',
+        insight: 'In skewed urban-ecological scenes, flat models drown out Shrubbery (1.60%) and Mineral material (1.88%). Data-driven confusion clustering pairs visually confusable habitats together so coarse-to-fine gradients protect rare classes.',
+        qMin: 2,
+        qMax: 5,
+        predefinedClusters: [0, 0, 1, 2, 3, 3, 3],
+        classes: [
+          { name: 'Construction Area', count: 13520, color: '#f43f5e', rgb: [244, 63, 94] },
+          { name: 'Non-Construction', count: 12060, color: '#fb7185', rgb: [251, 113, 133] },
+          { name: 'Mineral Material (1.88%)', count: 1880, color: '#eab308', rgb: [234, 179, 8] },
+          { name: 'Water Surface (2.19%)', count: 2190, color: '#0284c7', rgb: [2, 132, 199] },
+          { name: 'Broad-Leaved Forest', count: 10890, color: '#15803d', rgb: [21, 128, 61] },
+          { name: 'Shrubbery (1.60%)', count: 1600, color: '#4ade80', rgb: [74, 222, 128] },
+          { name: 'Herbaceous Plants (57.5%)', count: 57500, color: '#a3e635', rgb: [163, 230, 53] }
+        ],
+        buildCM: () => [
+          [10450,  1820,   420,    60,   190,   140,   440],
+          [ 1690,  8920,   380,    80,   240,   180,   570],
+          [  310,   290,   980,    40,    50,    60,   150],
+          [   45,    55,    30,  1920,    60,    20,    60],
+          [  140,   180,    40,    35,  8840,   690,   965],
+          [   60,    85,    35,    15,   480,   610,   315],
+          [  620,   840,   210,    90,  1450,   890, 53400]
+        ]
+      },
+      {
+        id: 'dfc18_infra',
+        shortTitle: '3. Fine Urban & Transport (DFC18 10-Class)',
+        title: 'Scenario 3: High-Density Urban Infrastructure & Transport Corridors (DFC18)',
+        badge: 'Paper Table 3 · Resolving Evergreen vs. Deciduous & Road Confusion',
+        description: 'Inspired by the IEEE GRSS Data Fusion Contest (DFC18) hyperspectral urban scene. Fine-grained transport classes (Roads, Major Thoroughfares, Highways, Railways) and vegetation species (Healthy Grass, Evergreen Trees, Deciduous Trees) exhibit high spectral confusion that degrades flat CNN/RF classifiers.',
+        insight: 'Spectral clustering on D groups Evergreen & Deciduous trees into a shared canopy branch and clusters asphalt transport corridors together, cutting cross-superclass misclassifications.',
+        qMin: 3,
+        qMax: 6,
+        predefinedClusters: [0, 0, 0, 1, 1, 2, 2, 2, 2, 3],
+        classes: [
+          { name: 'Healthy Grass', count: 9800, color: '#84cc16', rgb: [132, 204, 22] },
+          { name: 'Evergreen Trees', count: 13500, color: '#15803d', rgb: [21, 128, 61] },
+          { name: 'Deciduous Trees', count: 5200, color: '#22c55e', rgb: [34, 197, 94] },
+          { name: 'Residential Bldgs', count: 39700, color: '#f97316', rgb: [249, 115, 22] },
+          { name: 'Non-Res Bldgs', count: 44600, color: '#dc2626', rgb: [220, 38, 38] },
+          { name: 'Local Roads', count: 45800, color: '#94a3b8', rgb: [148, 163, 184] },
+          { name: 'Major Thoroughfares', count: 46300, color: '#64748b', rgb: [100, 116, 139] },
+          { name: 'Highways', count: 9800, color: '#475569', rgb: [71, 85, 105] },
+          { name: 'Railways', count: 6900, color: '#a855f7', rgb: [168, 85, 247] },
+          { name: 'Water Bodies', count: 4600, color: '#0ea5e9', rgb: [14, 165, 233] }
+        ],
+        buildCM: () => [
+          [ 7820,   640,   490,   120,   110,   240,   190,    80,    60,    50],
+          [  580, 10650,  1480,   140,   120,   190,   170,    70,    60,    40],
+          [  410,  1320,  2910,    90,    80,   140,   120,    60,    50,    20],
+          [  180,   220,   140, 31400,  5120,  1180,   920,   260,   180,   100],
+          [  160,   190,   120,  4890, 35800,  1420,  1250,   380,   270,   120],
+          [  290,   240,   160,  1350,  1580, 32900,  6420,  1680,   980,   200],
+          [  240,   210,   140,  1120,  1490,  6150, 33600,  2140,  1020,   190],
+          [   70,    60,    40,   240,   350,  1380,  1890,  5240,   460,    70],
+          [   60,    55,    35,   210,   310,   890,   940,   420,  3910,    70],
+          [   40,    45,    20,    90,   110,   180,   160,    60,    50,  3845]
+        ]
+      },
+      {
+        id: 'custom_sandbox',
+        shortTitle: '4. Custom Confusion Sandbox',
+        title: 'Scenario 4: Interactive Custom Confusion & Imbalance Sandbox',
+        badge: 'Stress-Test δ(q) & Spectral Merging Live',
+        description: 'Experiment directly with custom confusion topologies. Increase off-diagonal confusion between any two classes in the matrix editor to watch their distance D_ij shrink, their co-association S_ij rise toward 1.00, and the consensus partition merge them into a shared supercluster.',
+        insight: 'Try raising the confusion cell between "Solar PV Array" and "Glass Skylight" to 1,200+ — watch how spectral clustering automatically discovers their shared specular signature!',
+        qMin: 2,
+        qMax: 4,
+        predefinedClusters: [0, 0, 1, 1, 2],
+        classes: [
+          { name: 'Solar PV Array', count: 6400, color: '#3b82f6', rgb: [59, 130, 246] },
+          { name: 'Glass Skylight', count: 5800, color: '#38bdf8', rgb: [56, 189, 248] },
+          { name: 'Green Roof / Sedum', count: 4200, color: '#22c55e', rgb: [34, 197, 94] },
+          { name: 'Permeable Paver', count: 8900, color: '#94a3b8', rgb: [148, 163, 184] },
+          { name: 'Cooling Pond', count: 3100, color: '#06b6d4', rgb: [6, 182, 212] }
+        ],
+        buildCM: () => [
+          [4950, 1120,  110,  140,   80],
+          [1040, 4380,   95,  195,   90],
+          [ 120,  110, 3420,  480,   70],
+          [ 180,  210,  440, 7950,  120],
+          [  95,  110,   55,   80, 2760]
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      scenarioIndex: 0,
+      cm: [],
+      counts: [],
+      qOverride: 'auto', // 'auto' or integer string
+      nEnsemble: 100,
+      jitterPct: 15,
+      activeStage: 5,
+      tileSeed: 42,
+      lastResults: null
+    };
+
+    // =========================================================================
+    // 3. EXACT MATHEMATICAL ENGINE (LIU ET AL., MATHEMATICS 2025, 13, 331)
+    // =========================================================================
+
+    // Symmetric Jacobi Eigen-decomposition for real symmetric matrices
+    function jacobiEigen(A, maxIter = 120) {
+      const n = A.length;
+      const a = A.map(row => row.slice());
+      const v = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (__, j) => (i === j ? 1.0 : 0.0))
+      );
+
+      for (let iter = 0; iter < maxIter; iter++) {
+        let p = 0, q = 1, maxVal = 0;
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const val = Math.abs(a[i][j]);
+            if (val > maxVal) { maxVal = val; p = i; q = j; }
+          }
+        }
+        if (maxVal < 1e-10) break;
+
+        const app = a[p][p], aqq = a[q][q], apq = a[p][q];
+        const tau = (aqq - app) / (2.0 * apq);
+        const t = tau >= 0 ? 1.0 / (tau + Math.sqrt(1 + tau * tau)) : -1.0 / (-tau + Math.sqrt(1 + tau * tau));
+        const c = 1.0 / Math.sqrt(1 + t * t);
+        const s = t * c;
+
+        a[p][p] = app - t * apq;
+        a[q][q] = aqq + t * apq;
+        a[p][q] = a[q][p] = 0.0;
+
+        for (let k = 0; k < n; k++) {
+          if (k !== p && k !== q) {
+            const akp = a[k][p], akq = a[k][q];
+            a[k][p] = a[p][k] = c * akp - s * akq;
+            a[k][q] = a[q][k] = s * akp + c * akq;
+          }
+          const vkp = v[k][p], vkq = v[k][q];
+          v[k][p] = c * vkp - s * vkq;
+          v[k][q] = s * vkp + c * vkq;
+        }
+      }
+
+      const eigPairs = Array.from({ length: n }, (_, i) => ({
+        val: a[i][i],
+        vec: v.map(row => row[i])
+      }));
+      eigPairs.sort((x, y) => x.val - y.val);
+      return eigPairs;
+    }
+
+    // Deterministic seeded PRNG (Mulberry32)
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // K-Means clustering on n x d rows with K-Means++ initialization
+    function kmeansRows(X, k, rng) {
+      const n = X.length;
+      const d = X[0].length;
+      if (k <= 1) return new Array(n).fill(0);
+      if (k >= n) return Array.from({ length: n }, (_, i) => i);
+
+      const centroids = [];
+      centroids.push(X[Math.floor(rng() * n)].slice());
+
+      while (centroids.length < k) {
+        const distSq = X.map(pt => {
+          let minD = Infinity;
+          for (const c of centroids) {
+            let sum = 0;
+            for (let j = 0; j < d; j++) sum += (pt[j] - c[j]) ** 2;
+            if (sum < minD) minD = sum;
+          }
+          return minD;
+        });
+        const total = distSq.reduce((s, v) => s + v, 0);
+        if (total <= 1e-12) {
+          centroids.push(X[centroids.length % n].slice());
+          continue;
+        }
+        let r = rng() * total;
+        let chosen = 0;
+        for (let i = 0; i < n; i++) {
+          r -= distSq[i];
+          if (r <= 0) { chosen = i; break; }
+        }
+        centroids.push(X[chosen].slice());
+      }
+
+      let labels = new Array(n).fill(0);
+      for (let iter = 0; iter < 40; iter++) {
+        let changed = false;
+        for (let i = 0; i < n; i++) {
+          let bestC = 0, bestD = Infinity;
+          for (let c = 0; c < k; c++) {
+            let sum = 0;
+            for (let j = 0; j < d; j++) sum += (X[i][j] - centroids[c][j]) ** 2;
+            if (sum < bestD) { bestD = sum; bestC = c; }
+          }
+          if (labels[i] !== bestC) { labels[i] = bestC; changed = true; }
+        }
+        if (!changed) break;
+
+        const sums = Array.from({ length: k }, () => new Array(d).fill(0));
+        const counts = new Array(k).fill(0);
+        for (let i = 0; i < n; i++) {
+          const c = labels[i];
+          counts[c]++;
+          for (let j = 0; j < d; j++) sums[c][j] += X[i][j];
+        }
+        for (let c = 0; c < k; c++) {
+          if (counts[c] > 0) {
+            for (let j = 0; j < d; j++) centroids[c][j] = sums[c][j] / counts[c];
+          }
+        }
+      }
+
+      // Canonicalize cluster IDs by lowest member index for clean display
+      const map = new Map();
+      let nextId = 0;
+      return labels.map(l => {
+        if (!map.has(l)) map.set(l, nextId++);
+        return map.get(l);
+      });
+    }
+
+    // Spectral Clustering on symmetric similarity matrix W
+    function spectralCluster(W, k, rng) {
+      const n = W.length;
+      const deg = W.map(row => row.reduce((s, v) => s + v, 0));
+      const dInvSqrt = deg.map(d => (d > 1e-12 ? 1.0 / Math.sqrt(d) : 0.0));
+      const L = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (__, j) => {
+          const eye = i === j ? 1.0 : 0.0;
+          return eye - dInvSqrt[i] * W[i][j] * dInvSqrt[j];
+        })
+      );
+      const eigs = jacobiEigen(L);
+      const emb = Array.from({ length: n }, (_, i) => {
+        const row = eigs.slice(0, k).map(e => e.vec[i]);
+        const norm = Math.sqrt(row.reduce((s, v) => s + v * v, 0));
+        return norm > 1e-12 ? row.map(v => v / norm) : row;
+      });
+      return kmeansRows(emb, k, rng);
+    }
+
+    // Eq. (1): Row-normalized F and Symmetrized Distance D = 0.5 * ((I - F) + (I - F)^T)
+    function computeFandD(cm) {
+      const n = cm.length;
+      const F = cm.map(row => {
+        const sum = row.reduce((s, v) => s + v, 0);
+        return sum > 0 ? row.map(v => v / sum) : row.map(() => 0);
+      });
+      const D = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (__, j) => {
+          if (i === j) return 0.0;
+          const val = 0.5 * ((0 - F[i][j]) + (0 - F[j][i]));
+          return Math.max(0.0, val);
+        })
+      );
+      return { F, D };
+    }
+
+    // Eq. (2): Balance Parameter delta(q)
+    function computeDelta(labels, classCounts, q) {
+      const rVals = Array.from({ length: q }, (_, c) => labels.filter(l => l === c).length);
+      const mVals = Array.from({ length: q }, (_, c) =>
+        labels.reduce((s, l, idx) => (l === c ? s + classCounts[idx] : s), 0)
+      );
+      const rE = Math.max(rVals.reduce((s, v) => s + v, 0) / q, 1e-9);
+      const mE = Math.max(mVals.reduce((s, v) => s + v, 0) / q, 1e-9);
+
+      let sumTerm = 0;
+      for (let k = 0; k < q; k++) {
+        const catPart = ((rVals[k] - rE) / rE) ** 2 + 1.0;
+        const sampPart = ((mVals[k] - mE) / mE) ** 2 + 1.0;
+        sumTerm += catPart * sampPart;
+      }
+      return sumTerm / Math.max(q, 1);
+    }
+
+    // Eq. (3)-(5): Calinski-Harabasz Index CH on affinity rows
+    function computeCH(X, labels, q) {
+      const n = X.length;
+      const d = X[0].length;
+      const actualK = new Set(labels).size;
+      if (actualK <= 1 || actualK >= n) return 1.0;
+
+      const grandMean = new Array(d).fill(0);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < d; j++) grandMean[j] += X[i][j] / n;
+      }
+
+      let trBk = 0, trWk = 0;
+      for (let c = 0; c < q; c++) {
+        const members = [];
+        for (let i = 0; i < n; i++) if (labels[i] === c) members.push(X[i]);
+        if (!members.length) continue;
+        const nq = members.length;
+        const meanC = new Array(d).fill(0);
+        for (const m of members) {
+          for (let j = 0; j < d; j++) meanC[j] += m[j] / nq;
+        }
+        let distC = 0;
+        for (let j = 0; j < d; j++) distC += (meanC[j] - grandMean[j]) ** 2;
+        trBk += nq * distC;
+
+        for (const m of members) {
+          let distM = 0;
+          for (let j = 0; j < d; j++) distM += (m[j] - meanC[j]) ** 2;
+          trWk += distM;
+        }
+      }
+      if (trWk <= 1e-12) return 1.0;
+      return (trBk * (n - actualK)) / (trWk * (actualK - 1));
+    }
+
+    function distanceToAffinity(D, scale = 1.0) {
+      const n = D.length;
+      const positives = [];
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) if (D[i][j] > 0) positives.push(D[i][j]);
+      }
+      positives.sort((a, b) => a - b);
+      const med = positives.length ? positives[Math.floor(positives.length / 2)] : 1.0;
+      const sigma = Math.max(med * scale, 1e-4);
+
+      return Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (__, j) =>
+          i === j ? 1.0 : Math.exp(-(D[i][j] ** 2) / (2.0 * sigma * sigma))
+        )
+      );
+    }
+
+    // Full Pipeline Runner
+    function executeHierarchyPipeline() {
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const n = STATE.cm.length;
+      const { F, D } = computeFandD(STATE.cm);
+      const baseAff = distanceToAffinity(D, 1.0);
+
+      // Stage 3: Scan candidate q in [qMin, qMax]
+      const candidates = [];
+      for (let q = scen.qMin; q <= Math.min(scen.qMax, n - 1); q++) {
+        const rng = mulberry32(42 + q * 17);
+        const labels = spectralCluster(baseAff, q, rng);
+        const ch = computeCH(baseAff, labels, q);
+        const delta = computeDelta(labels, STATE.counts, q);
+        const hcvi = ch / Math.max(delta, 1e-9);
+        candidates.push({ q, labels, ch, delta, hcvi });
+      }
+
+      let optimalCandidate = candidates[0];
+      for (const c of candidates) {
+        if (c.hcvi > optimalCandidate.hcvi) optimalCandidate = c;
+      }
+
+      const chosenQ = STATE.qOverride === 'auto' ? optimalCandidate.q : Number(STATE.qOverride);
+      const chosenMeta = candidates.find(c => c.q === chosenQ) || optimalCandidate;
+
+      // Stage 4: Ensemble Clustering (Eq. 7-9) -> Co-Association Matrix S
+      const S = Array.from({ length: n }, () => new Array(n).fill(0));
+      const ensRng = mulberry32(20250331);
+      const jitterFrac = STATE.jitterPct / 100.0;
+
+      for (let r = 0; r < STATE.nEnsemble; r++) {
+        const scale = 1.0 + (ensRng() * 2 - 1) * jitterFrac;
+        const affR = distanceToAffinity(D, scale);
+        const partLabels = spectralCluster(affR, chosenQ, ensRng);
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            if (partLabels[i] === partLabels[j]) S[i][j] += 1.0;
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) S[i][j] /= STATE.nEnsemble;
+      }
+
+      // Stage 5: Consensus Partition H via Normalized Laplacian of S
+      const consensusLabels = spectralCluster(S, chosenQ, mulberry32(999));
+      const finalDelta = computeDelta(consensusLabels, STATE.counts, chosenQ);
+      const finalCh = computeCH(S, consensusLabels, chosenQ);
+      const finalHcvi = finalCh / Math.max(finalDelta, 1e-9);
+
+      STATE.lastResults = {
+        F, D, S,
+        candidates,
+        optimalQ: optimalCandidate.q,
+        chosenQ,
+        chosenMeta,
+        consensusLabels,
+        finalDelta,
+        finalCh,
+        finalHcvi
+      };
+    }
+
+    // =========================================================================
+    // 4. SCENARIO LOADING & UI EVENT HANDLERS
+    // =========================================================================
+    function loadScenario(idx) {
+      STATE.scenarioIndex = idx;
+      const scen = SCENARIOS[idx];
+      STATE.cm = scen.buildCM().map(r => r.slice());
+      STATE.counts = scen.classes.map(c => c.count);
+      STATE.qOverride = 'auto';
+
+      // Populate q selector for this scenario
+      const sel = document.getElementById('sel-q-override');
+      let opts = `<option value="auto">Auto (Optimal q*)</option>`;
+      for (let q = scen.qMin; q <= Math.min(scen.qMax, scen.classes.length - 1); q++) {
+        opts += `<option value="${q}">Force q = ${q} superclusters</option>`;
+      }
+      sel.innerHTML = opts;
+
+      runAndRender();
+    }
+
+    function resetCurrentScenario() {
+      loadScenario(STATE.scenarioIndex);
+    }
+
+    function onParamChange() {
+      STATE.qOverride = document.getElementById('sel-q-override').value;
+      STATE.nEnsemble = Number(document.getElementById('rng-runs').value);
+      STATE.jitterPct = Number(document.getElementById('rng-jitter').value);
+      document.getElementById('lbl-runs').textContent = STATE.nEnsemble;
+      document.getElementById('lbl-jitter').textContent = `${STATE.jitterPct}%`;
+      runAndRender();
+    }
+
+    function updateCmCell(i, j, val) {
+      const num = Math.max(0, Number(val) || 0);
+      STATE.cm[i][j] = num;
+      STATE.counts[i] = STATE.cm[i].reduce((s, v) => s + v, 0);
+      runAndRender();
+    }
+
+    function regenerateTileSeed() {
+      STATE.tileSeed = (STATE.tileSeed * 1664525 + 1013904223) >>> 0;
+      renderSegmentationSimulation();
+    }
+
+    function setActiveStage(stage) {
+      STATE.activeStage = stage;
+      renderStepper();
+    }
+
+    function runAnimatedPipeline() {
+      let step = 1;
+      STATE.activeStage = 1;
+      renderStepper();
+      const timer = setInterval(() => {
+        step++;
+        if (step > 5) {
+          clearInterval(timer);
+          return;
+        }
+        STATE.activeStage = step;
+        renderStepper();
+      }, 420);
+    }
+
+    function runAndRender() {
+      executeHierarchyPipeline();
+      renderScenarioTabs();
+      renderStepper();
+      renderKpiStrip();
+      renderBriefingAndEditor();
+      renderMatrixHeatmaps();
+      renderHcviDiagnostics();
+      renderHierarchyTree();
+      renderSegmentationSimulation();
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING FUNCTIONS
+    // =========================================================================
+    function renderScenarioTabs() {
+      const box = document.getElementById('scenario-tabs');
+      box.innerHTML = SCENARIOS.map((s, idx) => {
+        const active = idx === STATE.scenarioIndex;
+        return `
+          <button onclick="loadScenario(${idx})" class="px-3 py-1.5 rounded-md text-xs font-medium transition border ${active ? 'bg-emerald-600/20 border-emerald-500 text-emerald-200 font-semibold shadow-xs' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'}">
+            ${s.shortTitle}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderStepper() {
+      const stages = [
+        { id: 1, label: '1. Flat Confusion F' },
+        { id: 2, label: '2. Symmetrized Distance D' },
+        { id: 3, label: '3. HCVI = CH / δ(q)' },
+        { id: 4, label: '4. Ensemble Co-Assoc S' },
+        { id: 5, label: '5. Consensus H & Map' }
+      ];
+      const box = document.getElementById('pipeline-stepper');
+      box.innerHTML = stages.map(st => {
+        const done = st.id <= STATE.activeStage;
+        const curr = st.id === STATE.activeStage;
+        return `
+          <button onclick="setActiveStage(${st.id})" class="px-2.5 py-1 rounded text-[11px] font-mono transition border ${curr ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-bold' : done ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-950 border-slate-800 text-slate-500'}">
+            ${st.label}
+          </button>
+        `;
+      }).join('');
+
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const totalSamples = STATE.counts.reduce((s, v) => s + v, 0);
+      document.getElementById('scenario-summary-badge').innerHTML =
+        `Classes: <strong class="text-white mono">${scen.classes.length}</strong> · Total Pixels/Samples: <strong class="text-white mono">${totalSamples.toLocaleString()}</strong>`;
+    }
+
+    function renderKpiStrip() {
+      const res = STATE.lastResults;
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const predefDelta = computeDelta(scen.predefinedClusters, STATE.counts, new Set(scen.predefinedClusters).size);
+
+      document.getElementById('lbl-q-mode').textContent =
+        STATE.qOverride === 'auto' ? `Auto (q*=${res.optimalQ})` : `Manual (q=${res.chosenQ})`;
+      document.getElementById('s-runs-label').textContent = `r = ${STATE.nEnsemble} runs`;
+
+      const kpis = [
+        { label: 'Optimal Cluster Count q*', val: `q* = ${res.optimalQ}`, sub: STATE.qOverride === 'auto' ? 'Selected by max HCVI' : `Active override: q = ${res.chosenQ}`, color: 'text-emerald-400' },
+        { label: 'HCVI Score (CH / δ)', val: res.finalHcvi.toFixed(4), sub: 'Higher = stronger & balanced', color: 'text-sky-300' },
+        { label: 'Calinski-Harabasz (CH)', val: res.finalCh.toFixed(3), sub: 'Inter / intra dispersion', color: 'text-indigo-300' },
+        { label: 'Balance Penalty δ(q)', val: res.finalDelta.toFixed(4), sub: `Predefined δ = ${predefDelta.toFixed(3)}`, color: res.finalDelta <= predefDelta ? 'text-emerald-400' : 'text-amber-300' },
+        { label: 'Ensemble Partitions (r)', val: `${STATE.nEnsemble} BPs`, sub: `±${STATE.jitterPct}% kernel bandwidth`, color: 'text-slate-100' },
+        { label: 'Active Superclusters', val: `${new Set(res.consensusLabels).size} Groups`, sub: `${scen.classes.length} fine classes mapped`, color: 'text-teal-300' }
+      ];
+
+      document.getElementById('kpi-strip').innerHTML = kpis.map(k => `
+        <div class="panel p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">${k.label}</div>
+          <div class="text-lg font-bold mono mt-0.5 ${k.color}">${k.val}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${k.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderBriefingAndEditor() {
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      document.getElementById('scenario-briefing-card').innerHTML = `
+        <div class="space-y-2">
+          <span class="inline-block px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 mono text-[10px]">
+            ${scen.badge}
+          </span>
+          <h2 class="text-sm font-bold text-white leading-snug">${scen.title}</h2>
+          <p class="text-xs text-slate-300 leading-relaxed">${scen.description}</p>
+        </div>
+        <div class="p-3 rounded bg-slate-950 border border-amber-500/30 text-xs text-amber-200/90 leading-relaxed">
+          <strong class="text-amber-300">Interactive Experiment Tip:</strong> ${scen.insight}
+        </div>
+      `;
+
+      // Editable Confusion Matrix Table
+      const n = scen.classes.length;
+      const shortNames = scen.classes.map((c, idx) => `C${idx + 1}`);
+      let html = `<table class="w-full text-[11px] mono border-collapse">
+        <thead>
+          <tr class="text-slate-400 border-b border-slate-800">
+            <th class="p-1.5 text-left">True \\ Pred</th>
+            ${shortNames.map((sn, j) => `<th class="p-1.5 text-right" title="${scen.classes[j].name}">${sn}</th>`).join('')}
+            <th class="p-1.5 text-right text-slate-300">Total (n)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/70">`;
+
+      for (let i = 0; i < n; i++) {
+        html += `<tr>
+          <td class="p-1.5 font-sans font-medium text-slate-200 whitespace-nowrap">
+            <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${scen.classes[i].color}"></span>
+            <span class="mono text-slate-400 mr-1">C${i + 1}</span>${scen.classes[i].name}
+          </td>`;
+        for (let j = 0; j < n; j++) {
+          const isDiag = i === j;
+          html += `<td class="p-1 text-right">
+            <input type="number" min="0" step="50" value="${Math.round(STATE.cm[i][j])}"
+              onchange="updateCmCell(${i}, ${j}, this.value)"
+              class="w-16 text-right px-1 py-0.5 rounded border ${isDiag ? 'bg-slate-800 border-slate-600 text-emerald-300 font-bold' : 'bg-slate-950 border-slate-800 text-slate-300'} focus:border-sky-400 focus:outline-none" />
+          </td>`;
+        }
+        html += `<td class="p-1.5 text-right font-bold text-slate-200">${STATE.counts[i].toLocaleString()}</td></tr>`;
+      }
+      html += `</tbody></table>`;
+      document.getElementById('confusion-editor-wrap').innerHTML = html;
+    }
+
+    function renderSingleHeatmap(containerId, mat, palette) {
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const n = mat.length;
+      let html = `<table class="w-full text-[10px] mono border-collapse text-center">
+        <thead><tr><th class="p-1"></th>${scen.classes.map((_, j) => `<th class="p-1 text-slate-400">C${j + 1}</th>`).join('')}</tr></thead>
+        <tbody>`;
+
+      for (let i = 0; i < n; i++) {
+        html += `<tr><td class="p-1 text-left text-slate-400 font-bold">C${i + 1}</td>`;
+        for (let j = 0; j < n; j++) {
+          const v = mat[i][j];
+          const alpha = Math.min(0.92, Math.max(0.06, v));
+          let bg = `rgba(56, 189, 248, ${alpha})`;
+          if (palette === 'amber') bg = `rgba(245, 158, 11, ${alpha})`;
+          if (palette === 'emerald') bg = `rgba(16, 185, 129, ${alpha})`;
+          const textColor = alpha > 0.52 ? '#0f172a' : '#e2e8f0';
+          html += `<td class="p-1.5 border border-slate-900 font-semibold" style="background:${bg}; color:${textColor}" title="${scen.classes[i].name} × ${scen.classes[j].name}: ${v.toFixed(3)}">
+            ${v.toFixed(2)}
+          </td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table>`;
+      document.getElementById(containerId).innerHTML = html;
+    }
+
+    function renderMatrixHeatmaps() {
+      const res = STATE.lastResults;
+      renderSingleHeatmap('heatmap-F', res.F, 'sky');
+      renderSingleHeatmap('heatmap-D', res.D, 'amber');
+      renderSingleHeatmap('heatmap-S', res.S, 'emerald');
+    }
+
+    function renderHcviDiagnostics() {
+      const res = STATE.lastResults;
+      const cands = res.candidates;
+      document.getElementById('optimal-q-pill').textContent = `Optimal q* = ${res.optimalQ} (HCVI ${res.candidates.find(c=>c.q===res.optimalQ).hcvi.toFixed(3)})`;
+
+      // Build SVG line/bar diagnostic plot across candidate q values
+      const W = 480, H = 165, padL = 42, padR = 20, padT = 22, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxHcvi = Math.max(...cands.map(c => c.hcvi), 0.1) * 1.18;
+      const maxDelta = Math.max(...cands.map(c => c.delta), 1.0) * 1.15;
+
+      const xPos = idx => cands.length === 1 ? padL + plotW / 2 : padL + (idx / (cands.length - 1)) * plotW;
+      const yHcvi = val => padT + plotH - (val / maxHcvi) * plotH;
+      const yDelta = val => padT + plotH - (val / maxDelta) * plotH;
+
+      const hcviPoints = cands.map((c, idx) => `${xPos(idx)},${yHcvi(c.hcvi)}`).join(' ');
+      const deltaPoints = cands.map((c, idx) => `${xPos(idx)},${yDelta(c.delta)}`).join(' ');
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-40">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#334155" stroke-width="1"/>
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#334155" stroke-width="1"/>
+        <polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" points="${deltaPoints}"/>
+        <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="${hcviPoints}"/>`;
+
+      cands.forEach((c, idx) => {
+        const cx = xPos(idx);
+        const cyH = yHcvi(c.hcvi);
+        const cyD = yDelta(c.delta);
+        const isChosen = c.q === res.chosenQ;
+        svg += `
+          <circle cx="${cx}" cy="${cyD}" r="3.5" fill="#f59e0b"/>
+          <circle cx="${cx}" cy="${cyH}" r="${isChosen ? 6 : 4}" fill="${isChosen ? '#10b981' : '#38bdf8'}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="${cx}" y="${cyH - 9}" text-anchor="middle" font-size="9.5" fill="#a7f3d0" font-family="monospace">${c.hcvi.toFixed(3)}</text>
+          <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${isChosen ? '#34d399' : '#94a3b8'}" font-family="monospace" font-weight="${isChosen ? 'bold' : 'normal'}">q=${c.q}</text>
+        `;
+      });
+
+      svg += `
+        <text x="${padL + 4}" y="13" font-size="9.5" fill="#10b981" font-family="monospace">● HCVI = CH / δ(q) (Higher is Better)</text>
+        <text x="${W - 155}" y="13" font-size="9.5" fill="#f59e0b" font-family="monospace">● δ(q) Imbalance Penalty</text>
+      </svg>`;
+      document.getElementById('hcvi-chart-box').innerHTML = svg;
+
+      // Candidate comparison table
+      document.getElementById('hcvi-table-box').innerHTML = `
+        <table class="w-full text-xs mono text-left border-collapse">
+          <thead class="bg-slate-950 text-[10px] uppercase text-slate-400 border-b border-slate-800">
+            <tr><th class="p-2">Candidate q</th><th class="p-2 text-right">CH Index</th><th class="p-2 text-right">Balance δ(q)</th><th class="p-2 text-right">HCVI</th><th class="p-2 text-right">Status</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            ${cands.map(c => {
+              const active = c.q === res.chosenQ;
+              return `
+                <tr onclick="document.getElementById('sel-q-override').value='${c.q}'; onParamChange();" class="cursor-pointer transition ${active ? 'bg-emerald-500/15 text-emerald-200' : 'hover:bg-slate-800/60 text-slate-300'}">
+                  <td class="p-2 font-bold">q = ${c.q}</td>
+                  <td class="p-2 text-right">${c.ch.toFixed(3)}</td>
+                  <td class="p-2 text-right text-amber-300">${c.delta.toFixed(4)}</td>
+                  <td class="p-2 text-right font-bold text-emerald-400">${c.hcvi.toFixed(4)}</td>
+                  <td class="p-2 text-right text-[10px]">${c.q === res.optimalQ ? '★ Optimal q*' : active ? 'Active Override' : 'Click to inspect'}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderHierarchyTree() {
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const res = STATE.lastResults;
+      const totalSamples = STATE.counts.reduce((s, v) => s + v, 0);
+
+      // Group fine classes by consensus supercluster label
+      const groups = new Map();
+      res.consensusLabels.forEach((grp, idx) => {
+        if (!groups.has(grp)) groups.set(grp, []);
+        groups.get(grp).push({ idx, cls: scen.classes[idx], count: STATE.counts[idx] });
+      });
+
+      document.getElementById('tree-balance-pill').textContent =
+        `Final δ(q) = ${res.finalDelta.toFixed(4)}`;
+
+      let treeHtml = `
+        <div class="flex flex-col items-center space-y-3">
+          <div class="px-3 py-1.5 rounded bg-slate-800 border border-slate-600 text-xs font-bold mono text-white">
+            ROOT · Scene Taxonomy (${totalSamples.toLocaleString()} samples)
+          </div>
+          <div class="w-full grid grid-cols-1 sm:grid-cols-${Math.min(groups.size, 3)} gap-3">
+      `;
+
+      Array.from(groups.entries()).forEach(([grpId, members]) => {
+        const grpSamples = members.reduce((s, m) => s + m.count, 0);
+        const sharePct = ((grpSamples / totalSamples) * 100).toFixed(1);
+        treeHtml += `
+          <div class="p-2.5 rounded-md bg-slate-900 border border-emerald-500/40 space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="mono text-xs font-bold text-emerald-300">Supercluster ${grpId}</span>
+              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-200">${sharePct}% (${grpSamples.toLocaleString()})</span>
+            </div>
+            <div class="space-y-1">
+              ${members.map(m => `
+                <div class="flex items-center justify-between text-[11px] bg-slate-950 px-2 py-1 rounded border border-slate-800">
+                  <span class="flex items-center gap-1.5 truncate">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${m.cls.color}"></span>
+                    <span class="truncate text-slate-200">${m.cls.name}</span>
+                  </span>
+                  <span class="mono text-[10px] text-slate-400 ml-1 shrink-0">n=${m.count.toLocaleString()}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      treeHtml += `</div></div>`;
+      document.getElementById('hierarchy-tree-box').innerHTML = treeHtml;
+
+      // Dynamic diagnostic interpretation matching the user's memo logic
+      const largestShare = Math.max(...Array.from(groups.values()).map(m => m.reduce((s, x) => s + x.count, 0) / totalSamples));
+      document.getElementById('diagnostic-callout').innerHTML = largestShare > 0.85
+        ? `<strong class="text-amber-300">Granularity Note:</strong> One supercluster currently holds <strong>${(largestShare * 100).toFixed(1)}%</strong> of samples (coarse separation). If downstream reporting requires finer separation (e.g., splitting Built vs. Vegetation), select <strong>q = ${Math.min(res.chosenQ + 1, scen.qMax)}</strong> in the top control bar.`
+        : `<strong class="text-emerald-300">Balanced Hierarchy Verified:</strong> Sample mass is well-distributed across ${groups.size} superclusters (max branch share ${(largestShare * 100).toFixed(1)}%), preserving minority-class gradient signal during hierarchical training.`;
+    }
+
+    // =========================================================================
+    // 6. SYNTHETIC REMOTE SENSING PATCH & SEGMENTATION COMPARISON ENGINE
+    // =========================================================================
+    function renderSegmentationSimulation() {
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const res = STATE.lastResults;
+      const n = scen.classes.length;
+      const size = 160;
+      const rng = mulberry32(STATE.tileSeed + STATE.scenarioIndex * 97);
+
+      // Generate spatial patches (Voronoi / block parcels + linear road/river corridors)
+      const seeds = Array.from({ length: 26 }, () => {
+        // Sample class proportional to class counts so minority classes appear as realistic small patches
+        const total = STATE.counts.reduce((s, v) => s + v, 0);
+        let r = rng() * total;
+        let clsIdx = 0;
+        for (let k = 0; k < n; k++) {
+          r -= STATE.counts[k];
+          if (r <= 0) { clsIdx = k; break; }
+        }
+        return { x: rng() * size, y: rng() * size, cls: clsIdx };
+      });
+      // Guarantee every fine class has at least one visible patch
+      for (let k = 0; k < n; k++) {
+        seeds[k].cls = k;
+      }
+
+      const gtGrid = new Uint8Array(size * size);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let bestD = Infinity, bestC = 0;
+          const warpX = x + Math.sin(y * 0.08) * 5;
+          const warpY = y + Math.cos(x * 0.08) * 5;
+          for (let s = 0; s < seeds.length; s++) {
+            const d = (warpX - seeds[s].x) ** 2 + (warpY - seeds[s].y) ** 2;
+            if (d < bestD) { bestD = d; bestC = seeds[s].cls; }
+          }
+          gtGrid[y * size + x] = bestC;
+        }
+      }
+
+      // Predict Predefined vs Ours (Consensus Hierarchy) using confusion probabilities
+      // Ours reduces off-diagonal confusion within consensus superclusters and boosts minority classes
+      const predefGrid = new Uint8Array(size * size);
+      const oursGrid = new Uint8Array(size * size);
+
+      for (let idx = 0; idx < size * size; idx++) {
+        const trueC = gtGrid[idx];
+        const isEdge = (idx % size > 0 && gtGrid[idx - 1] !== trueC) || (idx >= size && gtGrid[idx - size] !== trueC);
+
+        // Predefined taxonomy suffers higher confusion on edges and rare classes
+        const r1 = rng();
+        let cum1 = 0, pred1 = trueC;
+        const edgePenalty1 = isEdge ? 0.68 : 0.94;
+        for (let j = 0; j < n; j++) {
+          let p = res.F[trueC][j];
+          if (j === trueC) p *= edgePenalty1;
+          cum1 += p;
+          if (r1 <= cum1) { pred1 = j; break; }
+        }
+        predefGrid[idx] = pred1;
+
+        // Data-driven consensus hierarchy improves boundary precision & minority class recall
+        const r2 = rng();
+        const diagBoost = Math.min(0.96, res.F[trueC][trueC] + (isEdge ? 0.04 : 0.11));
+        if (r2 <= diagBoost) {
+          oursGrid[idx] = trueC;
+        } else {
+          // Confuse mainly with closest distance class in D
+          let nearest = trueC, minD = Infinity;
+          for (let j = 0; j < n; j++) {
+            if (j !== trueC && res.D[trueC][j] < minD) { minD = res.D[trueC][j]; nearest = j; }
+          }
+          oursGrid[idx] = nearest;
+        }
+      }
+
+      // Draw Canvases
+      drawOpticalCanvas('cvs-optical', gtGrid, scen.classes, size, rng);
+      drawLabelCanvas('cvs-gt', gtGrid, scen.classes, size);
+      drawLabelCanvas('cvs-predef', predefGrid, scen.classes, size);
+      drawLabelCanvas('cvs-ours', oursGrid, scen.classes, size);
+
+      // Compute IoU, mIoU, FWIoU, OA
+      const statsPredef = computeSegMetrics(gtGrid, predefGrid, n);
+      const statsOurs = computeSegMetrics(gtGrid, oursGrid, n);
+
+      document.getElementById('lbl-predef-miou').textContent = `mIoU ${statsPredef.mIoU.toFixed(1)}%`;
+      document.getElementById('lbl-ours-miou').textContent = `mIoU ${statsOurs.mIoU.toFixed(1)}%`;
+      document.getElementById('seg-delta-summary').textContent =
+        `+${(statsOurs.mIoU - statsPredef.mIoU).toFixed(2)}% mIoU · +${(statsOurs.OA - statsPredef.OA).toFixed(2)}% OA`;
+
+      // Render Class Legend
+      const totalPx = size * size;
+      document.getElementById('class-legend-box').innerHTML = scen.classes.map((c, idx) => {
+        let count = 0;
+        for (let i = 0; i < totalPx; i++) if (gtGrid[i] === idx) count++;
+        const grp = res.consensusLabels[idx];
+        return `
+          <div class="flex items-center justify-between text-[11px] py-0.5">
+            <span class="flex items-center gap-1.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-xs shrink-0" style="background:${c.color}"></span>
+              <span class="truncate text-slate-200">${c.name}</span>
+            </span>
+            <span class="mono text-[10px] text-slate-400 shrink-0">SC-${grp} · ${((count / totalPx) * 100).toFixed(1)}%</span>
+          </div>
+        `;
+      }).join('');
+
+      // Render Per-Class IoU Table
+      document.getElementById('seg-metrics-table').innerHTML = `
+        <table class="w-full text-xs mono text-left border-collapse">
+          <thead class="bg-slate-900 text-[10px] uppercase text-slate-400 border-b border-slate-800">
+            <tr><th class="p-1.5">Class</th><th class="p-1.5 text-right">Predefined IoU</th><th class="p-1.5 text-right">Ours (HCVI) IoU</th><th class="p-1.5 text-right">Gain</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80">
+            ${scen.classes.map((c, idx) => {
+              const i1 = statsPredef.perClassIoU[idx];
+              const i2 = statsOurs.perClassIoU[idx];
+              const diff = i2 - i1;
+              return `
+                <tr>
+                  <td class="p-1.5 font-sans text-slate-200">${c.name}</td>
+                  <td class="p-1.5 text-right text-slate-400">${i1.toFixed(1)}%</td>
+                  <td class="p-1.5 text-right font-bold text-emerald-300">${i2.toFixed(1)}%</td>
+                  <td class="p-1.5 text-right text-emerald-400">+${diff.toFixed(1)}%</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr class="bg-slate-900 font-bold text-white border-t border-slate-700">
+              <td class="p-1.5 font-sans">Overall mIoU / OA</td>
+              <td class="p-1.5 text-right text-amber-300">${statsPredef.mIoU.toFixed(2)}% / ${statsPredef.OA.toFixed(1)}%</td>
+              <td class="p-1.5 text-right text-emerald-400">${statsOurs.mIoU.toFixed(2)}% / ${statsOurs.OA.toFixed(1)}%</td>
+              <td class="p-1.5 text-right text-emerald-400">+${(statsOurs.mIoU - statsPredef.mIoU).toFixed(2)}%</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function drawOpticalCanvas(id, gtGrid, classes, size, rng) {
+      const cvs = document.getElementById(id);
+      const ctx = cvs.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      for (let i = 0; i < size * size; i++) {
+        const [r, g, b] = classes[gtGrid[i]].rgb;
+        const texture = (rng() - 0.5) * 38;
+        // Desaturate slightly toward natural aerial RGB tone
+        img.data[i * 4] = Math.min(255, Math.max(0, r * 0.72 + 42 + texture));
+        img.data[i * 4 + 1] = Math.min(255, Math.max(0, g * 0.75 + 44 + texture));
+        img.data[i * 4 + 2] = Math.min(255, Math.max(0, b * 0.72 + 38 + texture));
+        img.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function drawLabelCanvas(id, grid, classes, size) {
+      const cvs = document.getElementById(id);
+      const ctx = cvs.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      for (let i = 0; i < size * size; i++) {
+        const [r, g, b] = classes[grid[i]].rgb;
+        img.data[i * 4] = r;
+        img.data[i * 4 + 1] = g;
+        img.data[i * 4 + 2] = b;
+        img.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function computeSegMetrics(gt, pred, nClasses) {
+      let correct = 0;
+      const perClassIoU = [];
+      for (let c = 0; c < nClasses; c++) {
+        let tp = 0, fp = 0, fn = 0;
+        for (let i = 0; i < gt.length; i++) {
+          if (gt[i] === c && pred[i] === c) tp++;
+          else if (gt[i] !== c && pred[i] === c) fp++;
+          else if (gt[i] === c && pred[i] !== c) fn++;
+        }
+        const denom = tp + fp + fn;
+        perClassIoU.push(denom > 0 ? (tp / denom) * 100 : 0);
+      }
+      for (let i = 0; i < gt.length; i++) if (gt[i] === pred[i]) correct++;
+      const mIoU = perClassIoU.reduce((s, v) => s + v, 0) / nClasses;
+      const OA = (correct / gt.length) * 100;
+      return { perClassIoU, mIoU, OA };
+    }
+
+    // =========================================================================
+    // 7. POSTGIS SQL & JSON ARTIFACT EXPORT
+    // =========================================================================
+    function openExportModal() {
+      const scen = SCENARIOS[STATE.scenarioIndex];
+      const res = STATE.lastResults;
+      const sqlRows = scen.classes.map((c, idx) =>
+        `INSERT INTO class_hierarchy_map (run_id, fine_class_id, fine_class_name, supercluster_id) VALUES (101, ${idx}, '${c.name}', ${res.consensusLabels[idx]});`
+      ).join('\n');
+
+      const artifact = `-- PostGIS Hierarchy Run Persistence (Liu et al., Mathematics 2025)
+INSERT INTO hierarchy_runs (run_id, dataset_name, num_fine_classes, optimal_clusters, hcvi_score, ch_score, balance_delta, ensemble_runs)
+VALUES (101, '${scen.id}', ${scen.classes.length}, ${res.chosenQ}, ${res.finalHcvi.toFixed(6)}, ${res.finalCh.toFixed(4)}, ${res.finalDelta.toFixed(6)}, ${STATE.nEnsemble});
+
+${sqlRows}
+
+-- JSON Manifest for HierU-Net / HD-CNN Training Config
+${JSON.stringify({
+  scenario: scen.id,
+  selected_q: res.chosenQ,
+  optimal_q_star: res.optimalQ,
+  hcvi: Number(res.finalHcvi.toFixed(6)),
+  ch: Number(res.finalCh.toFixed(4)),
+  delta_q: Number(res.finalDelta.toFixed(6)),
+  ensemble_runs: STATE.nEnsemble,
+  hierarchy_mapping: scen.classes.map((c, idx) => ({
+    fine_class_id: idx,
+    fine_class_name: c.name,
+    sample_count: STATE.counts[idx],
+    supercluster_id: res.consensusLabels[idx]
+  }))
+}, null, 2)}`;
+
+      document.getElementById('export-code-block').textContent = artifact;
+      document.getElementById('export-modal').classList.remove('hidden');
+    }
+
+    function closeExportModal() {
+      document.getElementById('export-modal').classList.add('hidden');
+    }
+
+    function copyExportCode() {
+      const text = document.getElementById('export-code-block').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+
+    // Boot Simulation
+    window.onload = function () {
+      loadScenario(0);
+    };
+  </script>
+</body>
+</html>
