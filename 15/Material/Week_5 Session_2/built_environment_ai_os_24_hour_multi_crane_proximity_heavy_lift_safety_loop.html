@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Built-Environment AI OS — 24-Hour Multi-Crane Proximity &amp; Heavy-Lift Safety Loop</title>
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-card: #111827;
+      --bg-sub: #0f172a;
+      --bg-elev: #1e293b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --crimson: #ef4444;
+      --crimson-bg: rgba(239, 68, 68, 0.16);
+      --indigo: #818cf8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
+    .mono { font-family: var(--font-mono); }
+
+    /* TOP COMMAND BAR */
+    .topbar {
+      background: #070b14;
+      border-bottom: 1px solid var(--border-strong);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: #fff;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+    }
+    .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+    .brand p { margin: 2px 0 0; font-size: 11.5px; color: var(--text-muted); }
+
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .cagr-pill {
+      background: var(--emerald-bg);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #293548; border-color: #475569; }
+    .btn-primary { background: #0284c7; border-color: #0369a1; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-emerald { background: #059669; border-color: #047857; color: #fff; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn.active { background: #38bdf8; color: #0b1120; border-color: #38bdf8; font-weight: 700; }
+
+    /* MAIN GRID */
+    .container { max-width: 1560px; margin: 0 auto; padding: 16px 20px 40px; display: grid; gap: 16px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .card-head {
+      padding: 10px 16px;
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #e2e8f0; }
+    .card-sub { font-size: 11.5px; color: var(--text-muted); }
+    .card-body { padding: 16px; }
+
+    /* 24-HOUR SHIFT LOOP CONTROLLER */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .clock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .clock-digits { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+
+    .shift-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .shift-night { background: rgba(129, 140, 248, 0.16); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.4); }
+    .shift-peak { background: var(--crimson-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .shift-wind { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .shift-eve { background: var(--emerald-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      height: 6px;
+    }
+    .ticks-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .params-panel {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .params-panel { grid-template-columns: 1fr; } }
+
+    .param-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    select {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* KPI STRIP */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1250px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .kpi-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
+    .kpi-val { font-size: 19px; font-weight: 800; margin: 4px 0 2px; color: #fff; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); }
+    .b-crimson { border-left: 4px solid var(--crimson); }
+    .b-amber { border-left: 4px solid var(--amber); }
+    .b-emerald { border-left: 4px solid var(--emerald); }
+    .b-sky { border-left: 4px solid var(--sky); }
+
+    /* TWO-PANEL VISUALIZATION */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1080px) { .viz-grid { grid-template-columns: 1fr; } }
+
+    .svg-box {
+      background: #080d1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    svg.viz-svg { width: 100%; height: auto; display: block; border-radius: 6px; }
+
+    /* BADGES & TABLES */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .badge-crit { background: var(--crimson-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .badge-over { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .badge-clear { background: var(--emerald-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-sky { background: var(--sky-bg); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      background: var(--bg-sub);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.row-crit { background: rgba(239, 68, 68, 0.08); }
+    tr.row-over { background: rgba(245, 158, 11, 0.06); }
+
+    /* AI SUITES TABS */
+    .suite-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 16px;
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border);
+    }
+    .suite-btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .suite-btn:hover { color: #fff; border-color: var(--sky); }
+    .suite-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .mod-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mod-card h4 { margin: 0; font-size: 13px; color: #fff; }
+    .mod-val { font-size: 15px; font-weight: 800; color: var(--sky); }
+    .mod-desc { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+
+    /* AUDIT CONSOLE LOG */
+    .console-log {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      max-height: 210px;
+      overflow-y: auto;
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-row {
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid #131c2e;
+      padding-bottom: 5px;
+    }
+    .log-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-content { padding: 16px; overflow-y: auto; }
+    pre.code-block {
+      margin: 0;
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      color: #6ee7b7;
+      font-size: 11px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">AI·OS</div>
+      <div>
+        <h1>Built-Environment AI OS — 24-Hour Multi-Crane Proximity &amp; Heavy-Lift Safety Loop</h1>
+        <p>Deterministic Geospatial Safety Engineering (SciPy / NumPy / PostGIS / SMIE Anti-Collision) · 6 Tower Cranes</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="cagr-pill">Construction AI Market: 34.5% CAGR</span>
+      <button class="btn btn-primary" onclick="openExport('python')">Python Script</button>
+      <button class="btn btn-emerald" onclick="openExport('postgis')">PostGIS SQL &amp; DM Audit</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. 24-HOUR CONTINUOUS SHIFT & HEAVY-LIFT LOOP CONTROLLER -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">1. 24-Hour Continuous Shift &amp; Heavy-Lift Loop (00:00 – 23:59)</span>
+          <span class="card-sub" style="margin-left:8px;">Real-time slewing simulation, SMIE anti-collision interlocks &amp; wind/thermal edge guards</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btn-play" class="btn btn-emerald" onclick="togglePlay()">⏸ Pause 24h Loop</button>
+          <button class="btn btn-sm active" id="spd-1" onclick="setSpeed(1)">1x</button>
+          <button class="btn btn-sm" id="spd-2" onclick="setSpeed(2)">2x</button>
+          <button class="btn btn-sm" id="spd-4" onclick="setSpeed(4)">4x</button>
+          <button class="btn btn-sm" onclick="resetCoordinates()">↺ Reset Mast Coords</button>
+        </div>
+      </div>
+
+      <div class="card-body sim-grid">
+        <div>
+          <div class="clock-bar">
+            <span id="clock-time" class="clock-digits mono">08:30</span>
+            <span id="shift-pill" class="shift-pill shift-peak">06:00–13:59 Peak Structural &amp; Concrete Pour</span>
+            <span id="smie-live-badge" class="badge badge-clear mono">SMIE INTERLOCK: ZERO COLLISIONS</span>
+          </div>
+
+          <input type="range" id="time-scrubber" min="0" max="1439" step="1" value="510" oninput="onScrub(this.value)" />
+          <div class="ticks-row mono">
+            <span>00:00 Night Rebar/Formwork</span>
+            <span>06:00 Peak Structural Pour</span>
+            <span>14:00 Wind &amp; Thermal Peak</span>
+            <span>18:00 Evening MEP &amp; DM Audit</span>
+          </div>
+
+          <div class="preset-btns">
+            <button class="btn btn-sm" onclick="jumpToTime(150)">02:30 Night Rebar &amp; Formwork</button>
+            <button class="btn btn-sm" onclick="jumpToTime(540)">09:00 Peak Concrete Pour (Max RPM)</button>
+            <button class="btn btn-sm" onclick="jumpToTime(930)">15:30 Afternoon Wind &amp; Thermal Peak</button>
+            <button class="btn btn-sm" onclick="jumpToTime(1230)">20:30 Evening MEP &amp; DM Permit Gate</button>
+          </div>
+        </div>
+
+        <div class="params-panel">
+          <div class="param-item">
+            <label>
+              <span>Jib Radius (m)</span>
+              <span id="lbl-jib" class="mono" style="color:var(--sky);">60.0 m (120m Overlap)</span>
+            </label>
+            <input type="range" id="slider-jib" min="45" max="75" step="1" value="60" oninput="onParamUpdate()" />
+            <div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+              Overlap Limit = 2 × Jib = <strong id="lbl-overlap-lim" class="mono">120.0 m</strong>
+            </div>
+          </div>
+
+          <div class="param-item">
+            <label>
+              <span>Critical Mast Limit (m)</span>
+              <span id="lbl-crit" class="mono" style="color:var(--crimson);">65.0 m</span>
+            </label>
+            <input type="range" id="slider-crit" min="50" max="80" step="1" value="65" oninput="onParamUpdate()" />
+            <div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+              &lt; Limit requires vertical mast height stagger
+            </div>
+          </div>
+
+          <div class="param-item">
+            <label>
+              <span>Daily Crane/Cycle Delay Cost</span>
+              <span class="mono" style="color:var(--emerald);">AED / Day</span>
+            </label>
+            <select id="sel-delay-cost" onchange="renderAll()">
+              <option value="150000">AED 150,000 / day (Standard Tower)</option>
+              <option value="325000" selected>AED 325,000 / day (High-Rise Core + Pour)</option>
+              <option value="500000">AED 500,000 / day (Mega-Project Peak)</option>
+            </select>
+          </div>
+
+          <div class="param-item">
+            <label>
+              <span>Interactive Map Mode</span>
+              <span class="mono" style="color:var(--amber);">Drag Masts</span>
+            </label>
+            <div style="font-size:11px; color:var(--text-muted); padding-top:2px;">
+              Drag any crane mast <strong>P0–P5</strong> on the 2D SVG map to test layout clearance live.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LIVE SAFETY & FINANCIAL ROI KPI STRIP -->
+    <section class="kpi-grid" id="kpi-strip"></section>
+
+    <!-- 3. TWO-PANEL VISUALIZATION: SINGLETON SPATIAL MAP + 6x6 HEATMAP -->
+    <section class="viz-grid">
+      <!-- PANEL 1: TASK 1 SINGLETON INITIALIZATION & 60M JIB ENVELOPES -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-title">Task 1 · Singleton Spatial Envelope Map &amp; Live Jib Slewing</span>
+            <div class="card-sub">0–250 m Site Grid · Dashed Circles = Jib Envelope · Solid Rays = Live Jibs (Drag Masts to Test)</div>
+          </div>
+          <span id="active-braking-pill" class="badge badge-sky mono">0 SMIE Slowdowns Active</span>
+        </div>
+        <div class="card-body">
+          <div class="svg-box">
+            <svg id="spatial-svg" class="viz-svg" viewBox="0 0 640 520"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: TASK 2 SYMMETRIC 6x6 EUCLIDEAN PROXIMITY MATRIX HEATMAP -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-title">Task 2 · Pairwise Euclidean Proximity Matrix (6×6)</span>
+            <div class="card-sub">squareform(pdist(X, metric="euclidean")) · RdYlGn Scale (40 m Critical → 200 m Clear)</div>
+          </div>
+          <span class="mono" style="font-size:11px; color:var(--text-muted);">15 Unique Pairs</span>
+        </div>
+        <div class="card-body">
+          <div class="svg-box">
+            <svg id="heatmap-svg" class="viz-svg" viewBox="0 0 640 520"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TASK 3: EXHAUSTIVE 15 UNIQUE CRANE PAIRS RANKED BY PROXIMITY -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">Task 3 · Exhaustive 15 Unique Crane Pairs Ranked by Proximity (C(6, 2) = 15)</span>
+          <span class="card-sub" style="margin-left:8px;">Deterministic Dubai Municipality (DM) Lifting-Permit Clearance &amp; SMIE Interlock Audit</span>
+        </div>
+        <div id="pair-counts-summary" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Crane A</th>
+                <th>Crane B</th>
+                <th>Mast Distance (m)</th>
+                <th>Jib Overlap Chord (m)</th>
+                <th>Live Tip Clearance (m)</th>
+                <th>DM Safety &amp; Interlock Classification</th>
+              </tr>
+            </thead>
+            <tbody id="pairs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. UNIFIED FULL-LIFECYCLE BUILT-ENVIRONMENT AI OPERATING SYSTEM (4 SUITES) -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">Unified Full-Lifecycle Built-Environment AI Operating System (22 Engines)</span>
+          <span class="card-sub" style="margin-left:8px;">Synchronized across Heavy-Lift Safety, White-Box Edge Interlocks, Structural QA/QC &amp; Commercial AI</span>
+        </div>
+        <span class="badge badge-clear mono">All 4 Suites Synchronized · 24h Loop Active</span>
+      </div>
+
+      <div class="suite-bar" id="suite-tabs"></div>
+
+      <div class="card-body" style="display:grid; gap:16px;">
+        <div class="mod-grid" id="suite-modules"></div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">
+              Live 24-Hour SMIE Anti-Collision, White-Box Edge Safety &amp; DM Audit Log
+            </span>
+            <span id="log-clock-badge" class="mono" style="font-size:11px; color:var(--sky);">08:30 · Peak Structural Pour</span>
+          </div>
+          <div class="console-log mono" id="audit-console"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- EXPORT MODAL -->
+  <div class="modal-bg" id="export-modal" onclick="if(event.target===this) closeExport()">
+    <div class="modal-panel">
+      <div class="card-head">
+        <span class="card-title" id="modal-title">Export Artifact</span>
+        <button class="btn btn-sm" onclick="closeExport()">✕</button>
+      </div>
+      <div class="modal-content">
+        <pre class="code-block" id="modal-code"></pre>
+      </div>
+      <div class="card-head" style="justify-content:flex-end;">
+        <button class="btn btn-primary btn-sm" onclick="copyModal()">Copy to Clipboard</button>
+        <button class="btn btn-sm" onclick="closeExport()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT TOWER CRANE SINGLETON DATASET (TASK 1)
+    // =========================================================================
+    const BASELINE_CRANES = [
+      { idx: 0, pCode: "P0", id: "TC-01-WestQuay",     short: "TC-01", x: 40.0,  y: 55.0,  color: "#38bdf8", baseAngle: 35,  rpmFactor: 1.0 },
+      { idx: 1, pCode: "P1", id: "TC-02-SouthPodium",  short: "TC-02", x: 95.0,  y: 48.0,  color: "#2dd4bf", baseAngle: 155, rpmFactor: -1.15 },
+      { idx: 2, pCode: "P2", id: "TC-03-CentralCoreA", short: "TC-03", x: 118.0, y: 125.0, color: "#34d399", baseAngle: 25,  rpmFactor: 1.25 },
+      { idx: 3, pCode: "P3", id: "TC-04-CentralCoreB", short: "TC-04", x: 165.0, y: 138.0, color: "#a3e635", baseAngle: 195, rpmFactor: -0.95 },
+      { idx: 4, pCode: "P4", id: "TC-05-NorthTower",   short: "TC-05", x: 85.0,  y: 205.0, color: "#fbbf24", baseAngle: 290, rpmFactor: 0.85 },
+      { idx: 5, pCode: "P5", id: "TC-06-EastMarina",   short: "TC-06", x: 210.0, y: 195.0, color: "#c084fc", baseAngle: 220, rpmFactor: -1.05 }
+    ];
+
+    // =========================================================================
+    // 2. FOUR UNIFIED AI SUITES (ALL 22 ENGINES FROM PITCH)
+    // =========================================================================
+    const AI_SUITES = [
+      {
+        id: "logistics",
+        title: "Suite 1 · Site Logistics & Heavy-Lift Safety AI (7)",
+        modules: [
+          {
+            name: "1. Multi-Crane Proximity Matrix",
+            metric: (s) => `${s.critCount} Critical · ${s.overCount} Overlap / 15 Pairs`,
+            badge: () => "SMIE INTERLOCKED",
+            cls: "badge-clear",
+            desc: "Vectorized C(6,2)=15 Euclidean mast-to-mast verification enforcing <65m vertical mast staggering & <120m SMIE anti-collision."
+          },
+          {
+            name: "2. Step-Wise Hoist Consolidation",
+            metric: (s) => `${s.hour >= 6 && s.hour < 14 ? "6 / 6 Hoists Active" : s.hour >= 14 && s.hour < 20 ? "4 / 6 Hoists (Shoulder)" : "3 / 6 Hoists (Night)"}`,
+            badge: () => "29.2% RENTAL SAVED",
+            cls: "badge-clear",
+            desc: "Single-linkage bay clustering consolidating adjacent loading hubs off-peak while protecting P2-NorthAtriumBay from starvation."
+          },
+          {
+            name: "3. Hierarchical Pour-Zone Clustering",
+            metric: (s) => s.hour >= 6 && s.hour < 18 ? "3 Active Core/Podium Zones" : "1 Night Mat-Slab Zone",
+            badge: () => "BOOM SYNCED",
+            cls: "badge-sky",
+            desc: "Clusters structural concrete pour zones by placing-boom radius and curing thermal mass across tower cores."
+          },
+          {
+            name: "4. Multi-Modal L2/L1 & BoQ Cosine Gate",
+            metric: () => "Cosine Sim: 0.968",
+            badge: () => "MANIFEST MATCH",
+            cls: "badge-clear",
+            desc: "Cross-checks weighbridge tickets, delivery notes, and BIM Bill of Quantities via L1/L2 embedding gates before crane pick."
+          },
+          {
+            name: "5. Site Logistics Q-Learning",
+            metric: (s) => `Gate Queue: ${s.hour >= 6 && s.hour < 14 ? "5.4 min" : "1.8 min"}`,
+            badge: () => "POLICY OPTIMAL",
+            cls: "badge-clear",
+            desc: "Reinforcement learning gate dispatcher sequencing flatbed steel and precast arrivals across West Quay and East Marina."
+          },
+          {
+            name: "6. Concrete Dispatch GD",
+            metric: (s) => s.hour >= 13 && s.hour <= 17 ? "Chilled 26°C Mix (Ice Dosed)" : "Standard 29°C Mix",
+            badge: () => "SLUMP VERIFIED",
+            cls: "badge-sky",
+            desc: "Gradient-descent batching plant scheduler compensating for Dubai ambient heat and transit traffic slump loss."
+          },
+          {
+            name: "7. 2D Crane-Crew Optimizer",
+            metric: (s) => `Pick Cycle: ${s.hour >= 6 && s.hour < 14 ? "14.2 picks/hr" : "8.5 picks/hr"}`,
+            badge: () => "ZERO IDLE RIGGING",
+            cls: "badge-clear",
+            desc: "Pairs tower crane hook availability with ground rigging and deck landing crews in real time."
+          }
+        ]
+      },
+      {
+        id: "safety",
+        title: "Suite 2 · White-Box Edge Safety Interlocks (6)",
+        modules: [
+          {
+            name: "1. Signed Decision Function District Cooling",
+            metric: (s) => `f(x) = +${(1.48 - Math.abs(s.hour - 14) * 0.03).toFixed(2)} (ΔP Nominal)`,
+            badge: () => "CHW SAFE",
+            cls: "badge-clear",
+            desc: "Deterministic linear separator guarding temporary site district-cooling riser pressures and flow rates."
+          },
+          {
+            name: "2. Constrained Hyperplane Heat-Stress",
+            metric: (s) => s.hour >= 12 && s.hour <= 15 ? "TWL 116 W/m² · Shade Rotation" : "TWL 152 W/m² · Normal",
+            badge: (s) => s.hour >= 12 && s.hour <= 15 ? "MIDDAY RULE ACTIVE" : "CLEAR",
+            cls: (s) => s.hour >= 12 && s.hour <= 15 ? "badge-over" : "badge-clear",
+            desc: "Enforces UAE summer midday sun-exposure limits and hydration breaks via auditable closed-form hyperplane."
+          },
+          {
+            name: "3. Stepwise Hot-Work Interlock",
+            metric: () => "LEL Gas: 0.0% · Watch Active",
+            badge: () => "INTERLOCK ARMED",
+            cls: "badge-clear",
+            desc: "Stepwise rule engine gating welding/grinding permits on LEL gas telemetry and fire-extinguisher proximity."
+          },
+          {
+            name: "4. Concrete Hebbian Gate",
+            metric: () => "Shoring Prop Load: 72.4%",
+            badge: () => "FORMWORK SAFE",
+            cls: "badge-clear",
+            desc: "Associative edge weight monitor correlating boom pump pressure pulses with table-formwork load cells."
+          },
+          {
+            name: "5. Crane Perceptron Wind Guard",
+            metric: (s) => `Gust: ${s.windKmh} km/h (Limit 60 km/h)`,
+            badge: (s) => s.windKmh > 52 ? "HIGH GUST WATCH" : "SLEW PERMITTED",
+            cls: (s) => s.windKmh > 52 ? "badge-over" : "badge-clear",
+            desc: "Sub-millisecond edge perceptron triggering automatic weathervaning when coastal wind gusts exceed 60 km/h."
+          },
+          {
+            name: "6. PTW Autoencoder Anomaly Guard",
+            metric: () => "Recon Error: 0.012 (< 0.050)",
+            badge: () => "0 OVERHEAD CLASHES",
+            cls: "badge-sky",
+            desc: "Flags spatial-temporal Permit-to-Work conflicts such as heavy crane lifts passing over live hot-work zones."
+          }
+        ]
+      },
+      {
+        id: "qaqc",
+        title: "Suite 3 · Structural & IoT QA/QC (4)",
+        modules: [
+          {
+            name: "1. Bolt Torque Polynomial Kernel",
+            metric: () => "99.6% Splice Tension Pass",
+            badge: () => "CALIBRATED",
+            cls: "badge-clear",
+            desc: "Polynomial kernel regression auditing structural steel outrigger and belt-truss tensioning logs."
+          },
+          {
+            name: "2. Concrete Thermal Kernel",
+            metric: (s) => `Core ΔT: ${(14.1 + (s.hour >= 12 && s.hour <= 17 ? 3.8 : 0.8)).toFixed(1)}°C (< 20°C)`,
+            badge: () => "NO DEF RISK",
+            cls: "badge-clear",
+            desc: "RBF thermal diffusion model tracking core-to-surface temperature differentials in mass foundation pours."
+          },
+          {
+            name: "3. Leak-Free Concrete KNN",
+            metric: () => "28d f'c Pred: 57.2 MPa",
+            badge: () => "EXCEEDS 50 MPa",
+            cls: "badge-clear",
+            desc: "Leakage-isolated K-Nearest Neighbors predicting 28-day cube strength from 7-day maturity sensors."
+          },
+          {
+            name: "4. VGG16 & Rebar Auditor",
+            metric: () => "Pitch Err: 2.8 mm · Cover OK",
+            badge: () => "CV APPROVED",
+            cls: "badge-sky",
+            desc: "Deep vision inspection verifying rebar spacing, lap splices, and concrete cover prior to slab closure."
+          }
+        ]
+      },
+      {
+        id: "commercial",
+        title: "Suite 4 · Commercial & Pre-Construction AI (5)",
+        modules: [
+          {
+            name: "1. Multi-Round Boosted Tender Leveling",
+            metric: () => "RMSE: AED 1.67k (25 Rounds)",
+            badge: () => "AUDIT READY",
+            cls: "badge-clear",
+            desc: "Gradient Boosted Decision Trees uncovering non-linear economies of scale across MEP and fit-out tender packages."
+          },
+          {
+            name: "2. 3D Loss Surface Optimizer",
+            metric: () => "η = 0.25 · Depth = 2",
+            badge: () => "REGULARIZED",
+            cls: "badge-sky",
+            desc: "Maps validation error surfaces to prevent small-sample overfitting in pre-tender cost estimation."
+          },
+          {
+            name: "3. Rate-Card SSE Auditor",
+            metric: () => "±2.1% vs Dubai QS Baseline",
+            badge: () => "BALANCED BID",
+            cls: "badge-clear",
+            desc: "Detects front-loaded line items and scope gaps in subcontractor Bills of Quantities before award."
+          },
+          {
+            name: "4. Rebar SMA/LSTM Forecaster",
+            metric: () => "14d Requirement: 428 tonnes",
+            badge: () => "CALL-OFF SENT",
+            cls: "badge-sky",
+            desc: "Forecasts cut-and-bend reinforcement demand across tower jump-form cycles to eliminate yard congestion."
+          },
+          {
+            name: "5. Cement Dual-View Tracker",
+            metric: () => "55% GGBS · -39.4% Embodied CO₂",
+            badge: () => "VERRA MRV LINKED",
+            cls: "badge-clear",
+            desc: "Tracks low-clinker cementitious ratios across batching silos and carbon-credit MRV registries."
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      cranes: BASELINE_CRANES.map(c => ({ ...c })),
+      jibRadius: 60.0,
+      critLimit: 65.0,
+      minutes: 510, // 08:30 Peak Structural Pour
+      playing: true,
+      speed: 1,
+      activeSuite: "logistics",
+      draggingIdx: null,
+      simTick: 0,
+      timerId: null
+    };
+
+    // =========================================================================
+    // 4. DETERMINISTIC PROXIMITY & LIVE JIB KINEMATICS ENGINE
+    // =========================================================================
+    function getShiftProfile(minutes) {
+      const hour = Math.floor(minutes / 60);
+      if (hour >= 0 && hour < 6) {
+        return {
+          name: "00:00–05:59 Night Rebar & Formwork Lift",
+          short: "Night Lift",
+          pillClass: "shift-night",
+          slewSpeed: 0.55,
+          windKmh: 22 + Math.round(Math.sin(minutes * 0.03) * 4)
+        };
+      } else if (hour >= 6 && hour < 14) {
+        return {
+          name: "06:00–13:59 Peak Structural & Concrete Pour",
+          short: "Peak Pour",
+          pillClass: "shift-peak",
+          slewSpeed: 1.35,
+          windKmh: 29 + Math.round(Math.sin(minutes * 0.04) * 6)
+        };
+      } else if (hour >= 14 && hour < 18) {
+        return {
+          name: "14:00–17:59 Afternoon Thermal & Wind Peak",
+          short: "Wind/Thermal Peak",
+          pillClass: "shift-wind",
+          slewSpeed: 0.90,
+          windKmh: 46 + Math.round(Math.sin(minutes * 0.05) * 9)
+        };
+      } else {
+        return {
+          name: "18:00–23:59 Evening MEP & Facade Hoisting",
+          short: "Evening MEP",
+          pillClass: "shift-eve",
+          slewSpeed: 0.75,
+          windKmh: 26 + Math.round(Math.cos(minutes * 0.03) * 5)
+        };
+      }
+    }
+
+    function computeProximityData() {
+      const n = STATE.cranes.length;
+      const overlapLimit = 2.0 * STATE.jibRadius;
+      const critLimit = STATE.critLimit;
+
+      // Task 2: N x N Euclidean Proximity Matrix
+      const matrix = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (__, j) =>
+          i === j ? 0.0 : Math.hypot(STATE.cranes[i].x - STATE.cranes[j].x, STATE.cranes[i].y - STATE.cranes[j].y)
+        )
+      );
+
+      // Compute current live jib angles and jib tip coordinates
+      const shift = getShiftProfile(STATE.minutes);
+      const jibTips = STATE.cranes.map(c => {
+        const angleDeg = (c.baseAngle + STATE.simTick * 2.4 * c.rpmFactor * shift.slewSpeed) % 360;
+        const rad = (angleDeg * Math.PI) / 180;
+        return {
+          angleDeg,
+          tipX: c.x + Math.cos(rad) * STATE.jibRadius,
+          tipY: c.y + Math.sin(rad) * STATE.jibRadius
+        };
+      });
+
+      // Task 3: Extract all 15 unique crane pairs sorted from closest to farthest
+      const pairs = [];
+      let activeSmieBrakes = 0;
+
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const dM = matrix[i][j];
+          const overlapM = Math.max(0.0, overlapLimit - dM);
+          const tipDist = Math.hypot(jibTips[i].tipX - jibTips[j].tipX, jibTips[i].tipY - jibTips[j].tipY);
+          const smieActive = dM < overlapLimit && tipDist < STATE.jibRadius * 0.92;
+          if (smieActive) activeSmieBrakes++;
+
+          let status, tier;
+          if (dM < critLimit) {
+            tier = "CRITICAL";
+            status = `CRITICAL (<${critLimit.toFixed(0)}m): Stagger Mast Height + Anti-Collision`;
+          } else if (dM < overlapLimit) {
+            tier = "OVERLAP";
+            status = `OVERLAP (<${overlapLimit.toFixed(0)}m): Enable SMIE Anti-Collision Interlock`;
+          } else {
+            tier = "CLEAR";
+            status = `CLEAR (>=${overlapLimit.toFixed(0)}m): Independent Slewing Envelope`;
+          }
+
+          pairs.push({
+            i, j,
+            craneA: STATE.cranes[i].id,
+            craneB: STATE.cranes[j].id,
+            shortA: STATE.cranes[i].short,
+            shortB: STATE.cranes[j].short,
+            mastDist: dM,
+            jibOverlap: overlapM,
+            tipDist,
+            smieActive,
+            tier,
+            status
+          });
+        }
+      }
+
+      pairs.sort((a, b) => a.mastDist - b.mastDist);
+      return { matrix, pairs, jibTips, activeSmieBrakes, overlapLimit, critLimit, shift };
+    }
+
+    function formatClock(mins) {
+      const h = Math.floor(mins / 60) % 24;
+      const m = mins % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    // =========================================================================
+    // 5. SIMULATION LOOP & CONTROLS
+    // =========================================================================
+    function startLoop() {
+      if (STATE.timerId) clearInterval(STATE.timerId);
+      STATE.timerId = setInterval(() => {
+        if (STATE.playing) {
+          STATE.simTick += STATE.speed;
+          if (STATE.simTick % 2 === 0) {
+            STATE.minutes = (STATE.minutes + STATE.speed) % 1440;
+            document.getElementById("time-scrubber").value = STATE.minutes;
+          }
+          renderAll();
+        }
+      }, 140);
+    }
+
+    function togglePlay() {
+      STATE.playing = !STATE.playing;
+      const btn = document.getElementById("btn-play");
+      if (STATE.playing) {
+        btn.innerHTML = "⏸ Pause 24h Loop";
+        btn.classList.replace("btn-primary", "btn-emerald");
+      } else {
+        btn.innerHTML = "▶ Resume 24h Loop";
+        btn.classList.replace("btn-emerald", "btn-primary");
+      }
+    }
+
+    function setSpeed(spd) {
+      STATE.speed = spd;
+      [1, 2, 4].forEach(s => document.getElementById(`spd-${s}`).classList.toggle("active", s === spd));
+    }
+
+    function onScrub(val) {
+      STATE.minutes = Number(val);
+      renderAll();
+    }
+
+    function jumpToTime(mins) {
+      STATE.minutes = mins;
+      document.getElementById("time-scrubber").value = mins;
+      renderAll();
+    }
+
+    function onParamUpdate() {
+      STATE.jibRadius = Number(document.getElementById("slider-jib").value);
+      STATE.critLimit = Number(document.getElementById("slider-crit").value);
+      document.getElementById("lbl-jib").textContent = `${STATE.jibRadius.toFixed(1)} m (${(STATE.jibRadius * 2).toFixed(0)}m Overlap)`;
+      document.getElementById("lbl-overlap-lim").textContent = `${(STATE.jibRadius * 2).toFixed(1)} m`;
+      document.getElementById("lbl-crit").textContent = `${STATE.critLimit.toFixed(1)} m`;
+      renderAll();
+    }
+
+    function resetCoordinates() {
+      STATE.cranes = BASELINE_CRANES.map(c => ({ ...c }));
+      STATE.jibRadius = 60.0;
+      STATE.critLimit = 65.0;
+      document.getElementById("slider-jib").value = 60;
+      document.getElementById("slider-crit").value = 65;
+      onParamUpdate();
+    }
+
+    // =========================================================================
+    // 6. MAIN RENDER DISPATCHER
+    // =========================================================================
+    function renderAll() {
+      const data = computeProximityData();
+      const hour = Math.floor(STATE.minutes / 60);
+      const delayCostPerDay = Number(document.getElementById("sel-delay-cost").value);
+
+      // Update Clock & Shift Header
+      document.getElementById("clock-time").textContent = formatClock(STATE.minutes);
+      const pill = document.getElementById("shift-pill");
+      pill.textContent = data.shift.name;
+      pill.className = `shift-pill ${data.shift.pillClass}`;
+
+      const brakePill = document.getElementById("active-braking-pill");
+      brakePill.textContent = data.activeSmieBrakes > 0
+        ? `⚡ ${data.activeSmieBrakes} SMIE Anti-Collision Zone(s) Active`
+        : "✓ All Slewing Zones Nominal";
+      brakePill.className = data.activeSmieBrakes > 0 ? "badge badge-over mono" : "badge badge-sky mono";
+
+      // Compute KPIs
+      const critCount = data.pairs.filter(p => p.tier === "CRITICAL").length;
+      const overCount = data.pairs.filter(p => p.tier === "OVERLAP").length;
+      const clearCount = data.pairs.filter(p => p.tier === "CLEAR").length;
+      const closestPair = data.pairs[0];
+      const avoidedAnnual = delayCostPerDay * 14; // 14 days/yr avoided clash & DM permit delay
+
+      document.getElementById("kpi-strip").innerHTML = `
+        <div class="kpi-card b-crimson">
+          <div class="kpi-lbl">Critical Pairs (&lt;${STATE.critLimit.toFixed(0)}m)</div>
+          <div class="kpi-val mono" style="color:#fca5a5;">${critCount} <span style="font-size:12px; color:var(--text-muted);">/ 15 Pairs</span></div>
+          <div class="kpi-sub">Closest: ${closestPair.shortA}↔${closestPair.shortB} (${closestPair.mastDist.toFixed(2)}m)</div>
+        </div>
+        <div class="kpi-card b-amber">
+          <div class="kpi-lbl">Overlap Pairs (&lt;${data.overlapLimit.toFixed(0)}m)</div>
+          <div class="kpi-val mono" style="color:#fcd34d;">${overCount} <span style="font-size:12px; color:var(--text-muted);">Pairs</span></div>
+          <div class="kpi-sub">SMIE anti-collision interlock active</div>
+        </div>
+        <div class="kpi-card b-emerald">
+          <div class="kpi-lbl">Clear Envelopes (&ge;${data.overlapLimit.toFixed(0)}m)</div>
+          <div class="kpi-val mono" style="color:#6ee7b7;">${clearCount} <span style="font-size:12px; color:var(--text-muted);">Pairs</span></div>
+          <div class="kpi-sub">Unrestricted 360° slewing</div>
+        </div>
+        <div class="kpi-card b-emerald">
+          <div class="kpi-lbl">Annualized Delay Avoided</div>
+          <div class="kpi-val mono" style="color:#6ee7b7;">AED ${(avoidedAnnual / 1e6).toFixed(2)}M</div>
+          <div class="kpi-sub">At AED ${(delayCostPerDay / 1000).toFixed(0)}k/day standing cost</div>
+        </div>
+        <div class="kpi-card b-sky">
+          <div class="kpi-lbl">DM Lifting Permit Speed</div>
+          <div class="kpi-val mono" style="color:var(--sky);">+40.0%</div>
+          <div class="kpi-sub">Automated C(6,2)=15 clearance audit</div>
+        </div>
+        <div class="kpi-card b-sky">
+          <div class="kpi-lbl">Coastal Wind Telemetry</div>
+          <div class="kpi-val mono">${data.shift.windKmh} <span style="font-size:12px; color:var(--text-muted);">km/h</span></div>
+          <div class="kpi-sub">Crane Perceptron threshold: 60 km/h</div>
+        </div>
+      `;
+
+      renderSpatialSvg(data);
+      renderHeatmapSvg(data);
+      renderPairsTable(data);
+      renderAiSuites({ hour, critCount, overCount, windKmh: data.shift.windKmh, shift: data.shift });
+    }
+
+    // =========================================================================
+    // 7. PANEL 1: INTERACTIVE 2D SINGLETON SPATIAL ENVELOPE MAP (SVG)
+    // =========================================================================
+    function renderSpatialSvg(data) {
+      const svg = document.getElementById("spatial-svg");
+      const W = 640, H = 520;
+      const padL = 52, padR = 24, padT = 24, padB = 44;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Exact coordinate domain matching Python ax1: xlim(-25, 285), ylim(-15, 280)
+      const xMin = -25, xMax = 285, yMin = -15, yMax = 280;
+      const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+      const toY = y => padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+      const rPx = (STATE.jibRadius / (xMax - xMin)) * plotW;
+
+      let out = `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="#0b1222" stroke="#1e293b"/>`;
+
+      // Grid lines every 50m
+      for (let gx = 0; gx <= 250; gx += 50) {
+        const px = toX(gx);
+        out += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + plotH}" stroke="#1e293b" stroke-dasharray="3 3"/>
+                <text x="${px}" y="${padT + plotH + 16}" text-anchor="middle" font-size="10" fill="#64748b" font-family="monospace">${gx}m</text>`;
+      }
+      for (let gy = 0; gy <= 250; gy += 50) {
+        const py = toY(gy);
+        out += `<line x1="${padL}" y1="${py}" x2="${padL + plotW}" y2="${py}" stroke="#1e293b" stroke-dasharray="3 3"/>
+                <text x="${padL - 7}" y="${py + 3.5}" text-anchor="end" font-size="10" fill="#64748b" font-family="monospace">${gy}m</text>`;
+      }
+
+      // Axis Labels
+      out += `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="bold" fill="#94a3b8">Site Easting Coordinate X (meters)</text>
+              <text x="15" y="${padT + plotH / 2}" text-anchor="middle" transform="rotate(-90, 15, ${padT + plotH / 2})" font-size="11" font-weight="bold" fill="#94a3b8">Site Northing Coordinate Y (meters)</text>`;
+
+      // Draw Critical & Overlap Mast-to-Mast Connector Lines
+      data.pairs.forEach(p => {
+        if (p.tier === "CRITICAL" || p.tier === "OVERLAP") {
+          const c1 = STATE.cranes[p.i], c2 = STATE.cranes[p.j];
+          const x1 = toX(c1.x), y1 = toY(c1.y), x2 = toX(c2.x), y2 = toY(c2.y);
+          const col = p.tier === "CRITICAL" ? "#ef4444" : "#f59e0b";
+          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+          out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${p.tier === 'CRITICAL' ? 2.2 : 1.4}" stroke-dasharray="${p.tier === 'CRITICAL' ? 'none' : '5 4'}" opacity="0.85"/>
+                  <rect x="${mx - 23}" y="${my - 8}" width="46" height="15" rx="3" fill="#0f172a" stroke="${col}" stroke-width="0.9"/>
+                  <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${col}" font-family="monospace">${p.mastDist.toFixed(1)}m</text>`;
+        }
+      });
+
+      // Draw 60m Jib Slewing Envelopes & Live Rotating Jib Arms
+      STATE.cranes.forEach((c, idx) => {
+        const cx = toX(c.x), cy = toY(c.y);
+        const tip = data.jibTips[idx];
+        const tx = toX(tip.tipX), ty = toY(tip.tipY);
+
+        // Dashed 60m slewing circle
+        out += `<circle cx="${cx}" cy="${cy}" r="${rPx}" fill="${c.color}" fill-opacity="0.06" stroke="${c.color}" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+
+        // Live rotating jib arm
+        out += `<line x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}" stroke="${c.color}" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="${tx}" cy="${ty}" r="3.5" fill="#ffffff"/>`;
+
+        // Interactive draggable mast node
+        out += `<g class="crane-node" data-idx="${idx}" style="cursor:grab;">
+                  <circle cx="${cx}" cy="${cy}" r="9.5" fill="${c.color}" stroke="#0f172a" stroke-width="2.2"/>
+                  <text x="${cx}" y="${cy + 3.2}" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a" font-family="monospace">${c.pCode}</text>
+                </g>
+                <text x="${cx + 12}" y="${cy - 3}" font-size="10.5" font-weight="bold" fill="#f8fafc">${c.id}</text>
+                <text x="${cx + 12}" y="${cy + 9}" font-size="9.5" fill="#94a3b8" font-family="monospace">(${c.x.toFixed(0)}m, ${c.y.toFixed(0)}m)</text>`;
+      });
+
+      svg.innerHTML = out;
+    }
+
+    // Drag-and-Drop Mast Repositioning on SVG
+    const spatialSvg = document.getElementById("spatial-svg");
+    spatialSvg.addEventListener("pointerdown", (e) => {
+      const target = e.target.closest(".crane-node");
+      if (target) {
+        STATE.draggingIdx = Number(target.getAttribute("data-idx"));
+        spatialSvg.setPointerCapture(e.pointerId);
+      }
+    });
+    spatialSvg.addEventListener("pointermove", (e) => {
+      if (STATE.draggingIdx === null) return;
+      const rect = spatialSvg.getBoundingClientRect();
+      const svgX = ((e.clientX - rect.left) / rect.width) * 640;
+      const svgY = ((e.clientY - rect.top) / rect.height) * 520;
+      const padL = 52, padR = 24, padT = 24, padB = 44;
+      const plotW = 640 - padL - padR, plotH = 520 - padT - padB;
+      const xMin = -25, xMax = 285, yMin = -15, yMax = 280;
+
+      const newX = Math.max(0, Math.min(250, xMin + ((svgX - padL) / plotW) * (xMax - xMin)));
+      const newY = Math.max(0, Math.min(250, yMin + ((padT + plotH - svgY) / plotH) * (yMax - yMin)));
+      STATE.cranes[STATE.draggingIdx].x = Math.round(newX * 10) / 10;
+      STATE.cranes[STATE.draggingIdx].y = Math.round(newY * 10) / 10;
+      renderAll();
+    });
+    spatialSvg.addEventListener("pointerup", () => { STATE.draggingIdx = null; });
+
+    // =========================================================================
+    // 8. PANEL 2: SYMMETRIC 6x6 EUCLIDEAN PROXIMITY HEATMAP (RdYlGn)
+    // =========================================================================
+    function rdYlGnColor(val) {
+      // Maps 40m (Crimson/Red) -> 120m (Amber/Yellow) -> 200m (Emerald/Green)
+      const t = Math.max(0, Math.min(1, (val - 40) / 160));
+      let r, g, b;
+      if (t < 0.5) {
+        const u = t * 2;
+        r = Math.round(215 + u * (250 - 215));
+        g = Math.round(48 + u * (224 - 48));
+        b = Math.round(39 + u * (139 - 39));
+      } else {
+        const u = (t - 0.5) * 2;
+        r = Math.round(250 + u * (26 - 250));
+        g = Math.round(224 + u * (152 - 224));
+        b = Math.round(139 + u * (80 - 139));
+      }
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function renderHeatmapSvg(data) {
+      const svg = document.getElementById("heatmap-svg");
+      const W = 640, H = 520;
+      const padL = 74, padT = 48, cellSize = 68;
+      const n = STATE.cranes.length;
+
+      let out = "";
+
+      // Column & Row Headers
+      STATE.cranes.forEach((c, idx) => {
+        const cx = padL + idx * cellSize + cellSize / 2;
+        const cy = padT + idx * cellSize + cellSize / 2;
+        out += `<text x="${cx}" y="${padT - 12}" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#e2e8f0" font-family="monospace">${c.short}</text>
+                <text x="${padL - 10}" y="${cy + 4}" text-anchor="end" font-size="11.5" font-weight="bold" fill="#e2e8f0" font-family="monospace">${c.short}</text>`;
+      });
+
+      // 6x6 Matrix Cells
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const val = data.matrix[i][j];
+          const x = padL + j * cellSize;
+          const y = padT + i * cellSize;
+          const fill = i === j ? "#1e293b" : rdYlGnColor(val);
+          const txtCol = i === j ? "#94a3b8" : (val < 65 || val > 185 ? "#ffffff" : "#0f172a");
+
+          out += `<rect x="${x}" y="${y}" width="${cellSize - 2}" height="${cellSize - 2}" rx="4" fill="${fill}" stroke="#0b1120" stroke-width="1"/>
+                  <text x="${x + cellSize / 2}" y="${y + cellSize / 2 + 4}" text-anchor="middle" font-size="12" font-weight="bold" fill="${txtCol}" font-family="monospace">
+                    ${val.toFixed(1)}m
+                  </text>`;
+        }
+      }
+
+      // Colorbar Legend on Right
+      const barX = padL + n * cellSize + 24;
+      const barY = padT;
+      const barH = n * cellSize - 2;
+      const steps = 32;
+      for (let s = 0; s < steps; s++) {
+        const frac = s / steps;
+        const distVal = 200 - frac * 160;
+        const sy = barY + frac * barH;
+        out += `<rect x="${barX}" y="${sy}" width="18" height="${barH / steps + 1}" fill="${rdYlGnColor(distVal)}"/>`;
+      }
+      out += `<rect x="${barX}" y="${barY}" width="18" height="${barH}" fill="none" stroke="#475569"/>
+              <text x="${barX + 24}" y="${barY + 10}" font-size="10" fill="#94a3b8" font-family="monospace">200m (Clear)</text>
+              <text x="${barX + 24}" y="${barY + barH / 2 + 3}" font-size="10" fill="#fcd34d" font-family="monospace">120m (Overlap)</text>
+              <text x="${barX + 24}" y="${barY + barH - 2}" font-size="10" fill="#fca5a5" font-family="monospace">40m (Critical)</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    // =========================================================================
+    // 9. TASK 3: 15-PAIR RANKED CLEARANCE AUDIT TABLE
+    // =========================================================================
+    function renderPairsTable(data) {
+      const crit = data.pairs.filter(p => p.tier === "CRITICAL").length;
+      const over = data.pairs.filter(p => p.tier === "OVERLAP").length;
+      const clear = data.pairs.filter(p => p.tier === "CLEAR").length;
+
+      document.getElementById("pair-counts-summary").innerHTML = `
+        <span class="badge badge-crit mono">${crit} CRITICAL</span>
+        <span class="badge badge-over mono">${over} OVERLAP</span>
+        <span class="badge badge-clear mono">${clear} CLEAR</span>
+      `;
+
+      document.getElementById("pairs-tbody").innerHTML = data.pairs.map((p, idx) => {
+        const rowCls = p.tier === "CRITICAL" ? "row-crit" : p.tier === "OVERLAP" ? "row-over" : "";
+        const badgeCls = p.tier === "CRITICAL" ? "badge-crit" : p.tier === "OVERLAP" ? "badge-over" : "badge-clear";
+        return `
+          <tr class="${rowCls}">
+            <td class="mono" style="color:var(--text-muted);">#${idx + 1}</td>
+            <td class="mono" style="font-weight:700;">${p.craneA}</td>
+            <td class="mono" style="font-weight:700;">${p.craneB}</td>
+            <td class="mono" style="font-weight:800;">${p.mastDist.toFixed(2)} m</td>
+            <td class="mono">${p.jibOverlap.toFixed(2)} m</td>
+            <td class="mono">${p.tipDist.toFixed(2)} m ${p.smieActive ? '<span class="badge badge-over" style="margin-left:4px;">SMIE BRAKE</span>' : ''}</td>
+            <td><span class="badge ${badgeCls}">${p.status}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 10. UNIFIED AI OPERATING SYSTEM SUITES & LIVE AUDIT CONSOLE
+    // =========================================================================
+    function renderAiSuites(ctx) {
+      document.getElementById("suite-tabs").innerHTML = AI_SUITES.map(s => `
+        <button class="suite-btn ${s.id === STATE.activeSuite ? 'active' : ''}" onclick="STATE.activeSuite='${s.id}'; renderAll();">
+          ${s.title}
+        </button>
+      `).join("");
+
+      const currentSuite = AI_SUITES.find(s => s.id === STATE.activeSuite) || AI_SUITES[0];
+      document.getElementById("suite-modules").innerHTML = currentSuite.modules.map(m => {
+        const badgeText = typeof m.badge === "function" ? m.badge(ctx) : m.badge;
+        const badgeCls = typeof m.cls === "function" ? m.cls(ctx) : m.cls;
+        return `
+          <div class="mod-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <h4>${m.name}</h4>
+              <span class="badge ${badgeCls} mono" style="shrink:0;">${badgeText}</span>
+            </div>
+            <div class="mod-val mono">${m.metric(ctx)}</div>
+            <p class="mod-desc">${m.desc}</p>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("log-clock-badge").textContent = `${formatClock(STATE.minutes)} · ${ctx.shift.short}`;
+
+      const logEvents = [
+        { min: 0,    tag: "NIGHT-OPS", msg: "00:00 Shift Transition: Step-Wise Hoist Consolidation active (3/6 bays); SMIE static sector locks armed on TC-03/TC-04 (48.76m)." },
+        { min: 180,  tag: "QA/QC-AI",  msg: "03:00 Leak-Free Concrete KNN & VGG16 Rebar Auditor verified L18 core wall maturity (57.2 MPa) and 2.8 mm tie spacing." },
+        { min: 360,  tag: "PEAK-LIFT", msg: "06:00 Peak Structural & Concrete Pour: All 6 tower cranes slewing at 1.35x RPM; SMIE anti-collision active on 7 overlapping envelopes." },
+        { min: 540,  tag: "BOQ-GATE",  msg: "09:00 Multi-Modal L2/L1 & BoQ Cosine Gate verified 22 structural steel & GGBS concrete deliveries (Cosine Sim = 0.968)." },
+        { min: 750,  tag: "HEAT-SAFE", msg: "12:30 Constrained Hyperplane Heat-Stress: TWL 116 W/m² — outdoor rigging crews rotated to shaded podium staging." },
+        { min: 900,  tag: "WIND-AI",   msg: "15:00 Crane Perceptron Wind Guard: Coastal breeze gusts at 46 km/h (< 60 km/h slew cutoff); Concrete Thermal Kernel ΔT = 17.9°C." },
+        { min: 1080, tag: "DM-PERMIT", msg: "18:00 Evening MEP & Facade Hoisting: Dubai Municipality C(6,2)=15 clearance audit passed (+40% faster lifting permit sign-off)." },
+        { min: 1260, tag: "COMM-AI",   msg: "21:00 Multi-Round Boosted Tender Leveling (25 rounds, RMSE AED 1.67k) & Rate-Card SSE reconciled daily sub-contractor progress." }
+      ];
+
+      const visible = logEvents.filter(e => e.min <= STATE.minutes).reverse();
+      document.getElementById("audit-console").innerHTML = (visible.length ? visible : [logEvents[0]]).map(e => `
+        <div class="log-row">
+          <span style="color:#38bdf8; font-weight:700;">[${formatClock(e.min)}]</span>
+          <span style="color:#10b981; font-weight:700; min-width:82px;">${e.tag}</span>
+          <span>${e.msg}</span>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 11. EXPORT MODAL (PYTHON & POSTGIS SQL / DM AUDIT)
+    // =========================================================================
+    function openExport(kind) {
+      const data = computeProximityData();
+      if (kind === "python") {
+        document.getElementById("modal-title").textContent = "Verified Python Proximity & DM Safety Audit Script";
+        document.getElementById("modal-code").textContent = `import numpy as np
+import pandas as pd
+from scipy.spatial.distance import pdist, squareform
+
+crane_ids = ${JSON.stringify(STATE.cranes.map(c => c.id))}
+X = np.array(${JSON.stringify(STATE.cranes.map(c => [c.x, c.y]))}, dtype=float)
+
+jib_radius_m = ${STATE.jibRadius.toFixed(1)}
+overlap_limit_m = 2.0 * jib_radius_m
+critical_mast_limit_m = ${STATE.critLimit.toFixed(1)}
+
+dist_matrix = squareform(pdist(X, metric="euclidean"))
+df_prox = pd.DataFrame(dist_matrix, index=crane_ids, columns=crane_ids)
+print(df_prox.round(2))`;
+      } else {
+        document.getElementById("modal-title").textContent = "PostGIS Spatial Permitting & 15-Pair DM Lifting Audit SQL";
+        const sqlLines = data.pairs.map((p, idx) =>
+          `INSERT INTO dm_crane_proximity_audit (rank_id, crane_a, crane_b, mast_dist_m, jib_overlap_m, status) VALUES (${idx + 1}, '${p.craneA}', '${p.craneB}', ${p.mastDist.toFixed(2)}, ${p.jibOverlap.toFixed(2)}, '${p.tier}');`
+        ).join("\n");
+        document.getElementById("modal-code").textContent = `-- PostGIS Spatial Crane Mast & Slewing Envelope Table (SRID 32640 - WGS 84 / UTM Zone 40N)
+CREATE TABLE IF NOT EXISTS site_tower_cranes (
+    crane_id VARCHAR(32) PRIMARY KEY,
+    mast_geom GEOMETRY(Point, 32640),
+    jib_radius_m NUMERIC(6,2),
+    slewing_envelope GEOMETRY(Polygon, 32640)
+);
+
+${sqlLines}`;
+      }
+      document.getElementById("export-modal").classList.add("open");
+    }
+
+    function closeExport() {
+      document.getElementById("export-modal").classList.remove("open");
+    }
+
+    function copyModal() {
+      const txt = document.getElementById("modal-code").textContent;
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+
+    // Boot Simulation
+    window.onload = function () {
+      renderAll();
+      startLoop();
+    };
+  </script>
+</body>
+</html>
