@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Visual Introduction to LEGO Machine Learning — MOCK_HACK Presentation</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --border: #e2e8f0;
+  --text: #1e293b;
+  --muted: #64748b;
+  --phy: #D01012;
+  --phy-soft: rgba(208,16,18,0.12);
+  --dig: #2563EB;
+  --dig-soft: rgba(37,99,235,0.12);
+  --gold: #EAB308;
+  --green: #16A34A;
+  --purple: #7C3AED;
+  --footer-bg: #323137;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+/* Floating presentation control bar (mirrors Visual_ML_Presentation_local.html) */
+#bar {
+  position: fixed;
+  right: 16px;
+  top: 14px;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(8px);
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15,23,42,0.12);
+  box-shadow: 0 4px 18px rgba(15,23,42,0.08);
+  transition: opacity .25s ease;
+}
+#bar.dimmed { opacity: 0.25; }
+#bar:hover { opacity: 1 !important; }
+#bar button, #bar select {
+  border: 1px solid rgba(15,23,42,0.15);
+  background: #fff;
+  color: #1e293b;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+#bar button:hover, #bar select:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+#bar .step-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  padding: 0 4px;
+}
+
+/* Top progress hairline */
+#progress-track {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: rgba(226,232,240,0.6);
+  z-index: 100000;
+}
+#progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--phy), var(--gold), var(--dig));
+  transition: width 0.2s ease-out;
+}
+
+/* R2D3-style Editorial Hero */
+header.hero {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 96px 32px 64px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.kicker {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phy);
+  background: var(--phy-soft);
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+header.hero h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 auto 20px;
+  max-width: 860px;
+  color: #0f172a;
+}
+header.hero p.lead {
+  font-size: 1.15rem;
+  color: #475569;
+  max-width: 720px;
+  margin: 0 auto 36px;
+}
+.hero-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 16px;
+  max-width: 900px;
+  margin: 0 auto 28px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--phy);
+  border-radius: 10px;
+  padding: 16px 14px;
+  text-align: left;
+}
+.kpi.blue { border-top-color: var(--dig); }
+.kpi.green { border-top-color: var(--green); }
+.kpi.purple { border-top-color: var(--purple); }
+.kpi .k-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.kpi .k-val { font-family: Georgia, serif; font-size: 1.75rem; color: #0f172a; margin: 4px 0 2px; }
+.kpi .k-sub { font-size: 12px; color: #475569; }
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* Scrollytelling Split Layout (R2D3 Narrative Flow) */
+.scrolly {
+  display: grid;
+  grid-template-columns: minmax(340px, 440px) 1fr;
+  max-width: 1360px;
+  margin: 0 auto;
+  position: relative;
+}
+.narrative {
+  padding: 20px 28px 120px 36px;
+}
+.step {
+  min-height: 78vh;
+  padding: 36px 26px;
+  margin: 24px 0 48px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgba(255,255,255,0.85);
+  transition: all 0.35s ease;
+  opacity: 0.42;
+}
+.step.active {
+  opacity: 1;
+  border-color: var(--border);
+  background: #ffffff;
+  box-shadow: 0 12px 34px rgba(15,23,42,0.06);
+}
+.step-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--phy);
+  margin-bottom: 8px;
+}
+.step h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 0 0 14px;
+  color: #0f172a;
+}
+.step p {
+  font-size: 0.96rem;
+  color: #334155;
+  margin: 0 0 12px;
+}
+.callout {
+  background: #fffbeb;
+  border-left: 3.5px solid var(--gold);
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.89rem;
+  color: #334155;
+  margin: 14px 0;
+}
+.callout.blue { background: #eff6ff; border-left-color: var(--dig); }
+.callout.green { background: #f0fdf4; border-left-color: var(--green); }
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.pill.phy { background: var(--phy-soft); color: var(--phy); }
+.pill.dig { background: var(--dig-soft); color: var(--dig); }
+.pill.gold { background: rgba(234,179,8,0.18); color: #854d0e; }
+.mini-list {
+  padding-left: 18px;
+  margin: 10px 0;
+  font-size: 0.91rem;
+  color: #334155;
+}
+.mini-list li { margin-bottom: 6px; }
+.real-world {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #475569;
+}
+.real-world strong { color: #0f172a; }
+
+/* Sticky Interactive Visualization Stage */
+.stage-wrap {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 58px 32px 24px 16px;
+}
+.stage-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(15,23,42,0.06);
+  height: calc(100vh - 90px);
+  max-height: 760px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.stage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.stage-title {
+  font-family: Georgia, serif;
+  font-size: 1.05rem;
+  color: #0f172a;
+}
+.stage-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: #475569;
+  align-items: center;
+}
+.leg-dot {
+  width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px;
+}
+.stage-body {
+  flex: 1;
+  position: relative;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#viz {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stage-controls {
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 44px;
+}
+.stage-btn-group {
+  display: flex;
+  gap: 6px;
+}
+.stage-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.stage-btn.active {
+  background: #0f172a;
+  color: #fff;
+  border-color: #0f172a;
+}
+
+/* Tooltip */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: rgba(15,23,42,0.94);
+  color: #fff;
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  z-index: 100001;
+  max-width: 240px;
+}
+
+/* Recap & Footer (R2D3 Charcoal Footer) */
+section.recap {
+  max-width: 1180px;
+  margin: 40px auto 72px;
+  padding: 0 32px;
+}
+section.recap h2 {
+  font-family: Georgia, serif;
+  font-size: 2rem;
+  font-weight: 400;
+  text-align: center;
+  margin-bottom: 10px;
+}
+section.recap p.sub {
+  text-align: center;
+  color: var(--muted);
+  max-width: 720px;
+  margin: 0 auto 36px;
+}
+.recap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.recap-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 26px;
+}
+.recap-card h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 1.3rem;
+  margin: 0 0 14px;
+  color: #0f172a;
+}
+.recap-card ol {
+  padding-left: 20px;
+  margin: 0;
+  font-size: 0.93rem;
+  color: #334155;
+}
+.recap-card li { margin-bottom: 10px; }
+
+footer {
+  background: var(--footer-bg);
+  color: #d1d2d8;
+  padding: 56px 32px;
+  font-size: 0.9rem;
+}
+.footer-inner {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 32px;
+}
+footer h4 {
+  color: #ffffff;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 1.15rem;
+  margin: 0 0 10px;
+}
+footer a { color: #93c5fd; }
+
+/* Slide Mode toggle */
+body.slide-mode .scrolly {
+  grid-template-columns: minmax(340px, 430px) 1fr;
+}
+body.slide-mode .step {
+  display: none;
+  min-height: auto;
+  margin: 12px 0;
+}
+body.slide-mode .step.active {
+  display: block;
+}
+body.slide-mode header.hero,
+body.slide-mode section.recap,
+body.slide-mode footer {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .scrolly { grid-template-columns: 1fr; }
+  .stage-wrap { position: relative; height: 520px; padding: 12px; }
+  .stage-card { height: 100%; }
+  .hero-kpis, .recap-grid, .footer-inner { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="progress-track"><div id="progress-fill"></div></div>
+
+<div id="bar">
+  <button onclick="prevStep()" title="Previous Chapter (Left Arrow)">&#8592; Prev</button>
+  <span class="step-pill" id="step-counter">1 / 8</span>
+  <button onclick="nextStep()" title="Next Chapter (Right Arrow)">Next &#8594;</button>
+  <select id="chapter-select" onchange="jumpStep(parseInt(this.value))" aria-label="Jump to chapter">
+    <option value="0">1. First, Some Intuition</option>
+    <option value="1">2. Adding Nuance (FE)</option>
+    <option value="2">3. Your First Fork (Tree)</option>
+    <option value="3">4. Predicting Alex</option>
+    <option value="4">5. Reality Check (5 Trials)</option>
+    <option value="5">6. Top 10 Test Probabilities</option>
+    <option value="6">7. 3 Customer Tribes (K=3)</option>
+    <option value="7">8. Deployed Flow &amp; Verdict</option>
+  </select>
+  <button id="mode-btn" onclick="toggleMode()" title="Switch Scroll / Slide Mode">Slide Mode</button>
+  <button onclick="goFull()" title="Full screen (F)">Full screen</button>
+  <button onclick="resetView()" title="Reset (R)">Reset</button>
+</div>
+
+<div id="tooltip"></div>
+
+<header class="hero">
+  <div class="kicker">CST4225 Mock Hackathon &bull; Dataiku DSS (MOCK_HACK)</div>
+  <h1>A Visual Introduction to LEGO’s Physical vs. Digital Machine Learning Case</h1>
+  <p class="lead">
+    Should LEGO enter a new market with physical brick stores or digital gaming? Scroll through 1,500 real survey respondents as they flow from raw data hygiene through decision trees, multi-trial classification (<strong>Ndewawiyo</strong>), and 3-group K-Means segmentation.
+  </p>
+  <div class="hero-kpis">
+    <div class="kpi">
+      <div class="k-lbl">Physical Share</div>
+      <div class="k-val">56.1%</div>
+      <div class="k-sub">842 Physical vs. 658 Digital (43.9%)</div>
+    </div>
+    <div class="kpi blue">
+      <div class="k-lbl">Data Hygiene</div>
+      <div class="k-val">0 Nulls</div>
+      <div class="k-sub">1,500 rows kept &bull; 6 neg. salaries fixed</div>
+    </div>
+    <div class="kpi green">
+      <div class="k-lbl">Deployed Winner</div>
+      <div class="k-val">0.555 AUC</div>
+      <div class="k-sub">Ndewawiyo LogReg (5 Trials, 4 Algos)</div>
+    </div>
+    <div class="kpi purple">
+      <div class="k-lbl">Top Digital Tribe</div>
+      <div class="k-val">47.0% Dig</div>
+      <div class="k-sub">Cluster 2 &bull; $1,549/mo Ent. Spend</div>
+    </div>
+  </div>
+  <a href="#story" class="scroll-cue">Scroll to explore the data &#8595; &nbsp;|&nbsp; Use &#8592; &#8594; keys or Slide Mode to present</a>
+</header>
+
+<main id="story" class="scrolly">
+  <div class="narrative">
+
+    <!-- STEP 0 -->
+    <article class="step active" data-step="0">
+      <div class="step-tag">Chapter 1 &bull; Step 1.1 Data Preparation</div>
+      <h2>First, some intuition</h2>
+      <p>
+        Every dot on the right is a real survey respondent from <code>lego_preference_survey_final</code> (300 stratified respondents shown out of <strong>1,500</strong>). <span class="pill phy">Physical Sets</span> account for <strong>56.1% (842)</strong> while <span class="pill dig">Digital Gaming</span> accounts for <strong>43.9% (658)</strong>.
+      </p>
+      <p>
+        Before modeling, we built a clean Dataiku Prepare recipe (<code>compute_lego_survey_clean</code> &rarr; <code>lego_survey_clean</code>) to fix five defects without losing a single row:
+      </p>
+      <ul class="mini-list">
+        <li>Filled missing <code>gender</code> (77) and <code>income_bracket</code> (146) as <em>"Unknown"</em> instead of dropping 10.2% of customers.</li>
+        <li>Median-imputed <code>tech_savvy_score</code> (368 &rarr; 6) and <code>hours_playing</code> (303 &rarr; 10) to avoid zero-imputation distortion.</li>
+        <li>Flagged <strong>6 negative salaries</strong> (min <code>-$853.54</code>) via <code>salary_was_negative</code> and replaced them with the median (<code>$7,016.71</code>).</li>
+        <li>Parsed <code>date_of_birth</code> into ISO <code>dateonly</code> and retained <code>respondent_id</code> (1–1,500).</li>
+      </ul>
+      <div class="callout">
+        <strong>Why this matters:</strong> Neither Physical (56.1%) nor Digital (43.9%) is a niche side-market. Dropping messy rows would have biased LEGO’s market-entry estimate before training even began.
+      </div>
+    </article>
+
+    <!-- STEP 1 -->
+    <article class="step" data-step="1">
+      <div class="step-tag">Chapter 2 &bull; Step 1.2 &amp; 1.3 Feature Engineering &amp; EDA</div>
+      <h2>Adding nuance</h2>
+      <p>
+        Raw columns alone hide purchasing power and text intent. Using <strong>7 GREL formulas</strong> in Dataiku Prepare, we expanded the dataset from 16 to <strong>24 columns</strong>: <code>age</code>, <code>age_group</code>, <code>bio_keyword</code>, <code>bio_digital_signal</code>, <code>entertainment_spend_usd</code>, <code>digital_engagement_index</code>, and <code>is_active_gamer</code>.
+      </p>
+      <p>
+        Watch the respondents reorganize by <strong>Gaming Platform</strong> and <strong>Bio Digital Signal</strong>. Toggle the view below the chart to compare dimensions:
+      </p>
+      <ul class="mini-list">
+        <li><strong>Mobile gamers</strong> lean most Digital (<strong>47.3%</strong>), whereas <strong>PC gamers</strong> lean least Digital (<strong>39.4%</strong>) — proving why naive “PC = Digital” assumptions fail.</li>
+        <li>Extracting the trailing keyword from <code>bio</code> separates <code>digital</code> tags (<strong>54.4%</strong> Digital) from <code>offline</code> tags (<strong>36.0%</strong>).</li>
+        <li>Yet across every dimension, red and blue dots still overlap substantially — signaling an <em>omnichannel</em> customer base.</li>
+      </ul>
+      <div class="real-world">
+        <strong>Real-World Parallel:</strong> Just like the <em>LEGO Builder App</em> (3D digital instructions for physical boxes), modern LEGO buyers fluidly mix screens and bricks.
+      </div>
+    </article>
+
+    <!-- STEP 2 -->
+    <article class="step" data-step="2">
+      <div class="step-tag">Chapter 3 &bull; Step 2.1 Baseline Decision Tree</div>
+      <h2>Your first fork</h2>
+      <p>
+        Following Step 2’s exact specification, we sorted <code>respondent_id</code> ascending and routed IDs <strong>1–1,300</strong> into <code>lego_baseline_train</code> and IDs <strong>1,301–1,500</strong> into <code>lego_baseline_test</code>.
+      </p>
+      <p>
+        A Dataiku Visual ML Decision Tree (<code>max_depth = 4</code>, Gini criterion) trained strictly on the five required features automatically chose <strong><code>hours_playing &lt;= 1.5</code></strong> as its very first fork:
+      </p>
+      <ul class="mini-list">
+        <li><strong><code>hours_playing</code></strong> dominates at <strong>51.3%</strong> Gini importance (root split + depth 2 &amp; 3).</li>
+        <li>Followed by <code>tech_savvy_score</code> (<strong>20.2%</strong>), <code>owns_tablet</code> (<strong>12.8%</strong>), <code>income_bracket</code> (<strong>9.3%</strong>), and <code>has_kids</code> (<strong>6.4%</strong>).</li>
+      </ul>
+      <div class="callout blue">
+        <strong>Baseline Reality:</strong> Out-of-sample ROC AUC is <strong>0.583</strong> and accuracy at 0.50 is <strong>54.5%</strong> (44.0% at Dataiku’s aggressive 0.40 F1-optimal threshold, which triggers 109 false positives). Five lifestyle variables alone cannot cleanly silo LEGO buyers.
+      </div>
+    </article>
+
+    <!-- STEP 3 -->
+    <article class="step" data-step="3">
+      <div class="step-tag">Chapter 4 &bull; Step 2.2 Predicting Customer Alex</div>
+      <h2>Making a prediction</h2>
+      <p>
+        Let’s drop <span class="pill gold">Customer Alex</span> directly into the trained Decision Tree to see how a single customer gets scored:
+      </p>
+      <ul class="mini-list">
+        <li><strong>Profile:</strong> 18-year-old Male (USA), <code>hours_playing = 11</code>, Mobile gamer, <code>income_bracket = Medium</code>, <code>has_kids = Yes</code>, <code>owns_tablet = Yes</code>, <code>tech_savvy_score = 1</code>.</li>
+        <li><strong>Tree Path:</strong> <code>11 &gt; 1.5</code> (Right) &rarr; <code>11 &gt; 3.5</code> (Right) &rarr; <code>11 &gt; 5.5</code> (Right) &rarr; <code>income_bracket == Medium</code> (Right) &rarr; <strong>Leaf 30</strong> (n = 416).</li>
+      </ul>
+      <div class="callout green">
+        <strong>Result for Alex:</strong> Leaf 30 yields <strong>P(Physical) = 52.8%</strong> vs. <strong>P(Digital) = 47.2%</strong> &rarr; Predicted <strong>Physical</strong> at the 0.50 cutoff — matching Alex’s actual preference! Notice the narrow 5.6-point margin: Alex is a textbook hybrid customer.
+      </div>
+      <div class="real-world">
+        <strong>Real-World Parallel:</strong> Alex plays 11 hrs/wk on mobile yet prefers Physical sets — the exact persona targeted by <em>LEGO Super Mario</em> Bluetooth starter courses.
+      </div>
+    </article>
+
+    <!-- STEP 4 -->
+    <article class="step" data-step="4">
+      <div class="step-tag">Chapter 5 &bull; Step 3.1–3.4 Multi-Trial Classification</div>
+      <h2>Reality check across 5 trials</h2>
+      <p>
+        To test whether richer features and stronger algorithms could beat the baseline, we switched from Step 2’s deterministic ID split to a <strong>Random Stratified 80/20 Split</strong> (<code>split_stratified_80_20</code>, seed 42: <strong>1,200 train / 300 test</strong>, preserving exact 56.1% / 43.9% class balance).
+      </p>
+      <p>
+        We ran <strong>5 systematic trials across 4 algorithm families</strong> (Random Forest, Gradient Boosted Trees, XGBoost, and L2-Regularized Logistic Regression):
+      </p>
+      <ul class="mini-list">
+        <li>Adding engineered features boosted tree AUC from <strong>0.459</strong> (Trial 1) to <strong>0.516</strong> (Trial 3 GBT).</li>
+        <li><strong>Winner — Trial 5 Logistic Regression (<code>Ndewawiyo</code>):</strong> Achieved the best out-of-sample <strong>ROC AUC = 0.5553</strong>, lowest <strong>Log Loss = 0.688</strong>, and <strong>53.3%</strong> scored test accuracy (160/300), resisting overfitting on 1,500 rows.</li>
+      </ul>
+      <div class="callout">
+        <strong>Key Insight:</strong> When 4 distinct algorithm families all plateau around 0.50–0.56 AUC, the signal ceiling is a <em>business discovery</em>, not a modeling failure: customer preference is genuinely fluid across physical and digital channels.
+      </div>
+    </article>
+
+    <!-- STEP 5 -->
+    <article class="step" data-step="5">
+      <div class="step-tag">Chapter 6 &bull; Step 3.5 Holdout Scoring</div>
+      <h2>Top 10 test probabilities</h2>
+      <p>
+        Using Dataiku’s native Score recipe (<code>score_model_test</code>), deployed model <strong><code>Ndewawiyo</code></strong> scored all 300 unseen customers in <code>lego_model_test_scored</code>.
+      </p>
+      <p>
+        Hover any bar on the right to inspect the top 10 holdout customers (IDs #6 through #62). The model classifies <strong>7 out of 10</strong> correctly, with well-calibrated probabilities tightly clustered between <strong>0.427 and 0.573</strong>.
+      </p>
+      <div class="callout blue">
+        <strong>Operational Takeaway:</strong> Instead of rigid binary targeting (“only show stores to Physical, only show games to Digital”), LEGO’s marketing team should use <code>proba_Digital</code> as a <strong>propensity ranking</strong> — sending digital beta invites to the top decile while serving hybrid bundles to the middle 60%.
+      </div>
+    </article>
+
+    <!-- STEP 6 -->
+    <article class="step" data-step="6">
+      <div class="step-tag">Chapter 7 &bull; Step 5 Final Challenge (Clustering)</div>
+      <h2>Discovering 3 hidden tribes</h2>
+      <p>
+        When supervised labels overlap, unsupervised clustering unlocks actionable go-to-market segments. We deployed a Dataiku <strong>K-Means (k = 3)</strong> model (<code>LEGO_Customer_Segments_K3</code>, Silhouette = 0.103) across all 1,500 respondents into <code>lego_customer_clusters</code>:
+      </p>
+      <ul class="mini-list">
+        <li><strong style="color:#D01012">Cluster 0 — Affluent Physical Families (27.5%, n=413):</strong> High salary (<code>$7,471</code>), high entertainment spend (<code>$1,457/mo</code>), highest parenthood (<code>55.7%</code>), 0% digital-bio tags.</li>
+        <li><strong style="color:#2563EB">Cluster 1 — Budget Active Gamers (46.1%, n=691):</strong> Largest volume segment, lowest spend (<code>$529/mo</code>), <strong>highest gaming hours (10.6/wk)</strong> &amp; tablet ownership (56.9%).</li>
+        <li><strong style="color:#16A34A">Cluster 2 — High-Spend Digital Enthusiasts (26.4%, n=396):</strong> Highest salary (<code>$7,733</code>) &amp; spend (<code>$1,549/mo</code>), <strong>100% digital-signal bios</strong>, highest Digital preference (<strong>47.0%</strong>).</li>
+      </ul>
+      <div class="real-world">
+        <strong>Real-World Parallel:</strong> Acquire Cluster 1 at low CAC via free-to-play <em>LEGO Fortnite</em> (87M+ players), delight Cluster 0 in flagship <em>Retailtainment</em> stores, and monetize Cluster 2 with <em>LEGO Star Wars: Skywalker Saga</em> &amp; <em>LEGO SPIKE</em> smart-hub kits.
+      </div>
+    </article>
+
+    <!-- STEP 7 -->
+    <article class="step" data-step="7">
+      <div class="step-tag">Chapter 8 &bull; Step 4 Deployed Flow &amp; Executive Verdict</div>
+      <h2>The “Phygital” hybrid verdict</h2>
+      <p>
+        The final Dataiku <code>MOCK_HACK</code> Flow spans <strong>23 production nodes</strong> — uniting data cleaning, deterministic baseline validation, stratified 80/20 training, deployed classifier <strong><code>Ndewawiyo</code></strong> (ID <code>XTK3gaag</code>), holdout scoring, and deployed segmentation model <strong><code>LEGO_Customer_Segments_K3</code></strong> (ID <code>6Vaza5D4</code>).
+      </p>
+      <div class="callout green">
+        <strong>Final Strategic Recommendation:</strong> Reject an either/or bet. Launch with a <strong>Phygital Market Entry</strong>: use free-to-play digital gaming as the top-of-funnel acquisition engine for the 46.1% gamer volume base, while capturing 3&times; higher monthly wallet share from Affluent Families ($1,457/mo) and High-Spend Digital Enthusiasts ($1,549/mo) via connected physical sets and experiential retail.
+      </div>
+    </article>
+
+  </div>
+
+  <!-- Sticky Right Stage -->
+  <div class="stage-wrap">
+    <div class="stage-card">
+      <div class="stage-head">
+        <div class="stage-title" id="stage-title">Chapter 1: 1,500 Survey Respondents (56.1% Physical vs. 43.9% Digital)</div>
+        <div class="stage-legend" id="stage-legend">
+          <span><i class="leg-dot" style="background:#D01012"></i>Physical (56.1%)</span>
+          <span><i class="leg-dot" style="background:#2563EB"></i>Digital (43.9%)</span>
+        </div>
+      </div>
+      <div class="stage-body">
+        <svg id="viz" viewBox="0 0 760 520" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="stage-controls">
+        <div id="stage-caption">Hover any dot or bar to inspect real respondent records from Dataiku MOCK_HACK.</div>
+        <div class="stage-btn-group" id="stage-btns"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="recap">
+  <h2>Executive Recap: 5 Insights &amp; 5 Recommendations</h2>
+  <p class="sub">Synthesizing Dataiku MOCK_HACK predictive modeling, clustering, and real-world LEGO case benchmarks.</p>
+  <div class="recap-grid">
+    <div class="recap-card">
+      <h3>5 Key Analytical Insights</h3>
+      <ol>
+        <li><strong>Balanced Omnichannel Demand:</strong> 56.1% Physical vs. 43.9% Digital proves neither channel can be ignored at market entry.</li>
+        <li><strong>Overlapping Behavior Ceiling:</strong> Best AUC of 0.555–0.583 across 4 algorithms confirms shoppers buy across both physical and digital formats.</li>
+        <li><strong>Gaming Hours &amp; Bio Keywords Lead Signal:</strong> <code>hours_playing</code> carries 51.3% tree importance; trailing bio tags separate 54.4% vs. 36.0% Digital affinity.</li>
+        <li><strong>Mobile Outpaces PC in Digital LEGO Affinity:</strong> Mobile gamers lead at 47.3% Digital vs. PC at 39.4%, overturning traditional console/PC stereotypes.</li>
+        <li><strong>3&times; Wallet Gap Across Clusters:</strong> Clusters 0 &amp; 2 spend $1,457–$1,549/mo on entertainment vs. $529/mo for Cluster 1’s high-volume gamers.</li>
+      </ol>
+    </div>
+    <div class="recap-card">
+      <h3>5 Actionable LEGO Recommendations</h3>
+      <ol>
+        <li><strong>Execute a “Phygital” Launch:</strong> Pair flagship retailtainment stores with digital companion hooks (<em>LEGO Builder App</em>, QR-linked unlockables).</li>
+        <li><strong>Use F2P Digital as Low-CAC Funnel:</strong> Acquire Cluster 1 (46.1% volume) via mobile/F2P titles like <em>LEGO Fortnite</em>, then cross-sell $15–$40 entry sets.</li>
+        <li><strong>Target Top-Decile Propensity Scores:</strong> Deploy <code>Ndewawiyo</code>’s continuous <code>proba_Digital</code> for campaign ranking instead of hard 0.50 cutoffs.</li>
+        <li><strong>Capture Cluster 0 &amp; 2 Premium Spend:</strong> Allocate experiential Pick-a-Brick &amp; family sets to Cluster 0, and console/VR/<em>SPIKE</em> STEM kits to Cluster 2.</li>
+        <li><strong>Enrich Next-Wave Survey Telemetry:</strong> Add past-purchase SKU history and app engagement logs to lift future predictive AUC above 0.75.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <h4>About This Visual Presentation</h4>
+      <p>Inspired by the R2D3 <em>Visual Introduction to Machine Learning</em> narrative-flow format and populated directly with live outputs from the Dataiku DSS <strong>MOCK_HACK</strong> project (<code>lego_survey_clean</code>, Baseline Decision Tree, 5-Trial Classifier <code>Ndewawiyo</code>, and 3-Cluster K-Means <code>LEGO_Customer_Segments_K3</code>).</p>
+    </div>
+    <div>
+      <h4>Dataiku Artifacts</h4>
+      <p>
+        Dataset: <code>lego_survey_clean</code> (1,500 &times; 24)<br>
+        Classifier: <code>Ndewawiyo</code> (<code>XTK3gaag</code>)<br>
+        Clustering: <code>LEGO_Customer_Segments_K3</code> (<code>6Vaza5D4</code>)
+      </p>
+    </div>
+    <div>
+      <h4>Keyboard Shortcuts</h4>
+      <p>
+        <code>&larr;</code> / <code>&rarr;</code> &nbsp; Previous / Next chapter<br>
+        <code>F</code> &nbsp; Toggle Full screen<br>
+        <code>R</code> &nbsp; Reset to Chapter 1
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+const POINTS = [{"id": 1117, "pref": "Physical", "hrs": 3.0, "tech": 5.0, "sal": 5814.0, "ent": 1163.0, "dei": 0.502, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 40, "cl": "cluster_0", "pc1": -0.792, "pc2": -0.306}, {"id": 1369, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 7876.0, "ent": 1181.0, "dei": 0.415, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 47, "cl": "cluster_0", "pc1": -0.345, "pc2": 0.345}, {"id": 423, "pref": "Physical", "hrs": 10.0, "tech": 1.0, "sal": 8370.0, "ent": 419.0, "dei": 0.465, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 12, "cl": "cluster_1", "pc1": -1.375, "pc2": -0.566}, {"id": 414, "pref": "Physical", "hrs": 10.0, "tech": 9.0, "sal": 5316.0, "ent": 266.0, "dei": 0.785, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 17, "cl": "cluster_1", "pc1": 1.776, "pc2": -1.162}, {"id": 452, "pref": "Digital", "hrs": 14.0, "tech": 1.0, "sal": 3052.0, "ent": 305.0, "dei": 0.285, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 32, "cl": "cluster_1", "pc1": -1.476, "pc2": -2.223}, {"id": 862, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 6627.0, "ent": 1657.0, "dei": 0.665, "bio": 0, "inc": "Unknown", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 12, "cl": "cluster_0", "pc1": 0.454, "pc2": 0.554}, {"id": 1064, "pref": "Digital", "hrs": 3.0, "tech": 6.0, "sal": 9994.0, "ent": 999.0, "dei": 0.543, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 51, "cl": "cluster_2", "pc1": -0.624, "pc2": 0.772}, {"id": 742, "pref": "Physical", "hrs": 16.0, "tech": 5.0, "sal": 4866.0, "ent": 730.0, "dei": 0.73, "bio": 0, "inc": "Unknown", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 13, "cl": "cluster_1", "pc1": 1.182, "pc2": -0.943}, {"id": 1273, "pref": "Physical", "hrs": 2.0, "tech": 2.0, "sal": 5268.0, "ent": 1054.0, "dei": 0.115, "bio": 1, "inc": "High", "plat": "Console", "kids": "No", "tab": "No", "age": 29, "cl": "cluster_2", "pc1": -3.114, "pc2": -0.856}, {"id": 260, "pref": "Physical", "hrs": 18.0, "tech": 2.0, "sal": 9887.0, "ent": 1483.0, "dei": 0.645, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 48, "cl": "cluster_0", "pc1": 0.279, "pc2": 1.204}, {"id": 889, "pref": "Digital", "hrs": 18.0, "tech": 8.0, "sal": 4421.0, "ent": 221.0, "dei": 0.635, "bio": 1, "inc": "High", "plat": "nan", "kids": "No", "tab": "No", "age": 43, "cl": "cluster_1", "pc1": 1.672, "pc2": -1.493}, {"id": 1433, "pref": "Digital", "hrs": 20.0, "tech": 10.0, "sal": 6596.0, "ent": 1649.0, "dei": 0.75, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 11, "cl": "cluster_0", "pc1": 2.475, "pc2": 0.765}, {"id": 713, "pref": "Physical", "hrs": 11.0, "tech": 1.0, "sal": 4671.0, "ent": 701.0, "dei": 0.483, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 36, "cl": "cluster_1", "pc1": -1.071, "pc2": -1.269}, {"id": 1383, "pref": "Digital", "hrs": 5.0, "tech": 6.0, "sal": 6946.0, "ent": 695.0, "dei": 0.578, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 56, "cl": "cluster_1", "pc1": -0.175, "pc2": -0.397}, {"id": 71, "pref": "Digital", "hrs": 10.0, "tech": 2.0, "sal": 6615.0, "ent": 1323.0, "dei": 0.255, "bio": 0, "inc": "Unknown", "plat": "PC", "kids": "No", "tab": "No", "age": 47, "cl": "cluster_0", "pc1": -1.773, "pc2": -0.075}, {"id": 1269, "pref": "Physical", "hrs": 12.0, "tech": 6.0, "sal": 6595.0, "ent": 1319.0, "dei": 0.7, "bio": 1, "inc": "Low", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 36, "cl": "cluster_2", "pc1": 0.749, "pc2": 0.23}, {"id": 1492, "pref": "Digital", "hrs": 12.0, "tech": 10.0, "sal": 9145.0, "ent": 2286.0, "dei": 0.61, "bio": 1, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 32, "cl": "cluster_2", "pc1": 1.035, "pc2": 2.124}, {"id": 608, "pref": "Physical", "hrs": 0.0, "tech": 7.0, "sal": 5019.0, "ent": 1255.0, "dei": 0.28, "bio": 1, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 12, "cl": "cluster_2", "pc1": -1.689, "pc2": -0.481}, {"id": 434, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 11513.0, "ent": 1727.0, "dei": 0.648, "bio": 1, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 19, "cl": "cluster_2", "pc1": 0.041, "pc2": 2.016}, {"id": 52, "pref": "Physical", "hrs": 14.0, "tech": 1.0, "sal": 11215.0, "ent": 1122.0, "dei": 0.285, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 44, "cl": "cluster_2", "pc1": -1.777, "pc2": 0.997}, {"id": 1200, "pref": "Physical", "hrs": 15.0, "tech": 7.0, "sal": 4406.0, "ent": 661.0, "dei": 0.793, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 34, "cl": "cluster_1", "pc1": 1.848, "pc2": -1.025}, {"id": 1129, "pref": "Physical", "hrs": 20.0, "tech": 8.0, "sal": 6294.0, "ent": 944.0, "dei": 0.92, "bio": 0, "inc": "Low", "plat": "Console", "kids": "No", "tab": "Yes", "age": 60, "cl": "cluster_1", "pc1": 2.966, "pc2": -0.043}, {"id": 1191, "pref": "Physical", "hrs": 10.0, "tech": 5.0, "sal": 7739.0, "ent": 387.0, "dei": 0.375, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 52, "cl": "cluster_1", "pc1": -0.717, "pc2": -0.605}, {"id": 1250, "pref": "Digital", "hrs": 0.0, "tech": 3.0, "sal": 8291.0, "ent": 1244.0, "dei": 0.37, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 31, "cl": "cluster_0", "pc1": -2.081, "pc2": 0.335}, {"id": 1420, "pref": "Digital", "hrs": 18.0, "tech": 8.0, "sal": 5208.0, "ent": 1302.0, "dei": 0.635, "bio": 0, "inc": "High", "plat": "PC", "kids": "No", "tab": "No", "age": 16, "cl": "cluster_0", "pc1": 1.551, "pc2": -0.129}, {"id": 433, "pref": "Digital", "hrs": 6.0, "tech": 9.0, "sal": 10148.0, "ent": 2030.0, "dei": 0.715, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 15, "cl": "cluster_0", "pc1": 0.788, "pc2": 2.082}, {"id": 1453, "pref": "Digital", "hrs": 19.0, "tech": 6.0, "sal": 5745.0, "ent": 1436.0, "dei": 0.573, "bio": 0, "inc": "High", "plat": "Console", "kids": "No", "tab": "No", "age": 31, "cl": "cluster_0", "pc1": 1.0, "pc2": 0.091}, {"id": 1471, "pref": "Digital", "hrs": 10.0, "tech": 7.0, "sal": 10742.0, "ent": 2148.0, "dei": 0.705, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 37, "cl": "cluster_0", "pc1": 0.717, "pc2": 2.342}, {"id": 1235, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 6080.0, "ent": 608.0, "dei": 0.415, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 36, "cl": "cluster_1", "pc1": -0.255, "pc2": -0.802}, {"id": 1282, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 5465.0, "ent": 820.0, "dei": 0.665, "bio": 0, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 47, "cl": "cluster_1", "pc1": 0.716, "pc2": -0.642}, {"id": 1086, "pref": "Physical", "hrs": 0.0, "tech": 6.0, "sal": 6583.0, "ent": 329.0, "dei": 0.49, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 12, "cl": "cluster_1", "pc1": -0.892, "pc2": -1.006}, {"id": 611, "pref": "Physical", "hrs": 12.0, "tech": 3.0, "sal": 2401.0, "ent": 600.0, "dei": 0.33, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "No", "age": 56, "cl": "cluster_0", "pc1": -0.86, "pc2": -1.971}, {"id": 1285, "pref": "Physical", "hrs": 14.0, "tech": 1.0, "sal": 9765.0, "ent": 488.0, "dei": 0.535, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 33, "cl": "cluster_1", "pc1": -0.608, "pc2": -0.027}, {"id": 1042, "pref": "Physical", "hrs": 0.0, "tech": 6.0, "sal": 7324.0, "ent": 366.0, "dei": 0.49, "bio": 0, "inc": "Unknown", "plat": "PC", "kids": "No", "tab": "Yes", "age": 14, "cl": "cluster_1", "pc1": -0.912, "pc2": -0.753}, {"id": 221, "pref": "Physical", "hrs": 17.0, "tech": 1.0, "sal": 8473.0, "ent": 847.0, "dei": 0.588, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 25, "cl": "cluster_1", "pc1": -0.187, "pc2": 0.018}, {"id": 340, "pref": "Physical", "hrs": 3.0, "tech": 3.0, "sal": 10029.0, "ent": 501.0, "dei": 0.423, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 58, "cl": "cluster_1", "pc1": -1.619, "pc2": 0.087}, {"id": 424, "pref": "Digital", "hrs": 19.0, "tech": 4.0, "sal": 7323.0, "ent": 1831.0, "dei": 0.742, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 25, "cl": "cluster_0", "pc1": 1.101, "pc2": 0.943}, {"id": 429, "pref": "Physical", "hrs": 8.0, "tech": 3.0, "sal": 7405.0, "ent": 1481.0, "dei": 0.26, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 48, "cl": "cluster_0", "pc1": -1.756, "pc2": 0.355}, {"id": 1106, "pref": "Physical", "hrs": 10.0, "tech": 3.0, "sal": 10662.0, "ent": 1599.0, "dei": 0.545, "bio": 1, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 43, "cl": "cluster_2", "pc1": -0.769, "pc2": 1.515}, {"id": 77, "pref": "Digital", "hrs": 7.0, "tech": 4.0, "sal": 9749.0, "ent": 1462.0, "dei": 0.283, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 43, "cl": "cluster_0", "pc1": -1.627, "pc2": 1.038}, {"id": 1392, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 10083.0, "ent": 1513.0, "dei": 0.648, "bio": 1, "inc": "High", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 12, "cl": "cluster_2", "pc1": 0.087, "pc2": 1.369}, {"id": 440, "pref": "Physical", "hrs": 18.0, "tech": 5.0, "sal": 7254.0, "ent": 1813.0, "dei": 0.765, "bio": 1, "inc": "Unknown", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 56, "cl": "cluster_2", "pc1": 1.285, "pc2": 0.988}, {"id": 1337, "pref": "Physical", "hrs": 1.0, "tech": 6.0, "sal": 4433.0, "ent": 222.0, "dei": 0.258, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 42, "cl": "cluster_1", "pc1": -1.642, "pc2": -1.776}, {"id": 865, "pref": "Digital", "hrs": 17.0, "tech": 5.0, "sal": 5273.0, "ent": 1055.0, "dei": 0.748, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "Yes", "age": 40, "cl": "cluster_2", "pc1": 1.237, "pc2": -0.429}, {"id": 1081, "pref": "Digital", "hrs": 5.0, "tech": 5.0, "sal": 7882.0, "ent": 394.0, "dei": 0.288, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "No", "age": 32, "cl": "cluster_1", "pc1": -1.549, "pc2": -0.634}, {"id": 355, "pref": "Digital", "hrs": 3.0, "tech": 9.0, "sal": 5484.0, "ent": 823.0, "dei": 0.413, "bio": 1, "inc": "High", "plat": "PC", "kids": "No", "tab": "No", "age": 22, "cl": "cluster_1", "pc1": -0.431, "pc2": -0.666}, {"id": 366, "pref": "Digital", "hrs": 10.0, "tech": 4.0, "sal": 5697.0, "ent": 570.0, "dei": 0.585, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 20, "cl": "cluster_1", "pc1": -0.071, "pc2": -0.989}, {"id": 310, "pref": "Physical", "hrs": 11.0, "tech": 10.0, "sal": 6556.0, "ent": 1639.0, "dei": 0.593, "bio": 1, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 46, "cl": "cluster_2", "pc1": 1.092, "pc2": 0.693}, {"id": 737, "pref": "Digital", "hrs": 10.0, "tech": 8.0, "sal": 7774.0, "ent": 1166.0, "dei": 0.745, "bio": 1, "inc": "Unknown", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 36, "cl": "cluster_2", "pc1": 1.153, "pc2": 0.485}, {"id": 999, "pref": "Digital", "hrs": 18.0, "tech": 5.0, "sal": 4116.0, "ent": 412.0, "dei": 0.765, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 54, "cl": "cluster_1", "pc1": 1.69, "pc2": -1.43}, {"id": 622, "pref": "Physical", "hrs": 16.0, "tech": 4.0, "sal": 3962.0, "ent": 396.0, "dei": 0.44, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 47, "cl": "cluster_1", "pc1": 0.062, "pc2": -1.665}, {"id": 544, "pref": "Physical", "hrs": 0.0, "tech": 2.0, "sal": 6096.0, "ent": 610.0, "dei": 0.33, "bio": 0, "inc": "High", "plat": "PC", "kids": "No", "tab": "Yes", "age": 23, "cl": "cluster_1", "pc1": -2.323, "pc2": -1.041}, {"id": 1141, "pref": "Digital", "hrs": 18.0, "tech": 5.0, "sal": 2858.0, "ent": 143.0, "dei": 0.515, "bio": 0, "inc": "High", "plat": "nan", "kids": "Yes", "tab": "No", "age": 31, "cl": "cluster_1", "pc1": 0.739, "pc2": -2.199}, {"id": 1297, "pref": "Digital", "hrs": 10.0, "tech": 10.0, "sal": 5987.0, "ent": 599.0, "dei": 0.825, "bio": 0, "inc": "Unknown", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 58, "cl": "cluster_1", "pc1": 2.213, "pc2": -0.504}, {"id": 555, "pref": "Digital", "hrs": 4.0, "tech": 7.0, "sal": 10179.0, "ent": 509.0, "dei": 0.35, "bio": 1, "inc": "Unknown", "plat": "nan", "kids": "No", "tab": "No", "age": 12, "cl": "cluster_1", "pc1": -1.13, "pc2": 0.215}, {"id": 680, "pref": "Physical", "hrs": 9.0, "tech": 5.0, "sal": 1866.0, "ent": 280.0, "dei": 0.608, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 27, "cl": "cluster_1", "pc1": 0.311, "pc2": -2.34}, {"id": 50, "pref": "Digital", "hrs": 4.0, "tech": 9.0, "sal": 7161.0, "ent": 1790.0, "dei": 0.68, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 39, "cl": "cluster_0", "pc1": 0.683, "pc2": 0.984}, {"id": 491, "pref": "Digital", "hrs": 7.0, "tech": 10.0, "sal": 6293.0, "ent": 944.0, "dei": 0.773, "bio": 1, "inc": "High", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 12, "cl": "cluster_1", "pc1": 1.411, "pc2": -0.131}, {"id": 317, "pref": "Physical", "hrs": 3.0, "tech": 6.0, "sal": 8624.0, "ent": 1725.0, "dei": 0.543, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 58, "cl": "cluster_2", "pc1": -0.657, "pc2": 1.18}, {"id": 905, "pref": "Digital", "hrs": 18.0, "tech": 6.0, "sal": 10567.0, "ent": 2642.0, "dei": 0.555, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "No", "age": 29, "cl": "cluster_0", "pc1": 0.542, "pc2": 2.757}, {"id": 637, "pref": "Digital", "hrs": 18.0, "tech": 2.0, "sal": 6089.0, "ent": 1218.0, "dei": 0.395, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 15, "cl": "cluster_2", "pc1": -0.771, "pc2": -0.294}, {"id": 561, "pref": "Digital", "hrs": 20.0, "tech": 4.0, "sal": 7615.0, "ent": 381.0, "dei": 0.76, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 57, "cl": "cluster_1", "pc1": 1.411, "pc2": -0.499}, {"id": 487, "pref": "Physical", "hrs": 13.0, "tech": 1.0, "sal": 5999.0, "ent": 900.0, "dei": 0.267, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 50, "cl": "cluster_0", "pc1": -1.595, "pc2": -0.729}, {"id": 68, "pref": "Physical", "hrs": 8.0, "tech": 6.0, "sal": 6638.0, "ent": 332.0, "dei": 0.63, "bio": 0, "inc": "High", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 57, "cl": "cluster_1", "pc1": 0.477, "pc2": -0.847}, {"id": 812, "pref": "Physical", "hrs": 2.0, "tech": 6.0, "sal": 6533.0, "ent": 980.0, "dei": 0.275, "bio": 1, "inc": "Low", "plat": "Console", "kids": "No", "tab": "No", "age": 41, "cl": "cluster_2", "pc1": -1.655, "pc2": -0.346}, {"id": 494, "pref": "Physical", "hrs": 10.0, "tech": 8.0, "sal": 11479.0, "ent": 1148.0, "dei": 0.745, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 17, "cl": "cluster_0", "pc1": 1.121, "pc2": 1.492}, {"id": 311, "pref": "Physical", "hrs": 11.0, "tech": 10.0, "sal": 3506.0, "ent": 701.0, "dei": 0.843, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 51, "cl": "cluster_1", "pc1": 2.401, "pc2": -1.095}, {"id": 1097, "pref": "Digital", "hrs": 10.0, "tech": 1.0, "sal": 5592.0, "ent": 1398.0, "dei": 0.215, "bio": 1, "inc": "High", "plat": "Console", "kids": "Yes", "tab": "No", "age": 16, "cl": "cluster_2", "pc1": -2.356, "pc2": -0.376}, {"id": 1248, "pref": "Physical", "hrs": 14.0, "tech": 7.0, "sal": 2727.0, "ent": 682.0, "dei": 0.525, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 55, "cl": "cluster_2", "pc1": 0.73, "pc2": -1.554}, {"id": 185, "pref": "Physical", "hrs": 1.0, "tech": 3.0, "sal": 8970.0, "ent": 448.0, "dei": 0.137, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 21, "cl": "cluster_1", "pc1": -2.824, "pc2": -0.43}, {"id": 307, "pref": "Physical", "hrs": 17.0, "tech": 1.0, "sal": 2946.0, "ent": 737.0, "dei": 0.338, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "No", "age": 25, "cl": "cluster_0", "pc1": -0.958, "pc2": -1.762}, {"id": 853, "pref": "Digital", "hrs": 4.0, "tech": 5.0, "sal": 10178.0, "ent": 2036.0, "dei": 0.52, "bio": 1, "inc": "Low", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 12, "cl": "cluster_2", "pc1": -1.109, "pc2": 1.858}, {"id": 793, "pref": "Digital", "hrs": 16.0, "tech": 9.0, "sal": 10233.0, "ent": 512.0, "dei": 0.64, "bio": 0, "inc": "High", "plat": "nan", "kids": "Yes", "tab": "No", "age": 17, "cl": "cluster_1", "pc1": 1.571, "pc2": 0.473}, {"id": 290, "pref": "Digital", "hrs": 5.0, "tech": 10.0, "sal": 5828.0, "ent": 583.0, "dei": 0.488, "bio": 1, "inc": "High", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 45, "cl": "cluster_1", "pc1": 0.335, "pc2": -0.726}, {"id": 707, "pref": "Digital", "hrs": 19.0, "tech": 6.0, "sal": 4106.0, "ent": 616.0, "dei": 0.573, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "No", "age": 25, "cl": "cluster_1", "pc1": 1.135, "pc2": -1.273}, {"id": 1330, "pref": "Digital", "hrs": 3.0, "tech": 8.0, "sal": 5093.0, "ent": 509.0, "dei": 0.373, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 16, "cl": "cluster_1", "pc1": -0.76, "pc2": -1.18}, {"id": 655, "pref": "Digital", "hrs": 19.0, "tech": 7.0, "sal": 5212.0, "ent": 782.0, "dei": 0.612, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 45, "cl": "cluster_1", "pc1": 1.507, "pc2": -0.701}, {"id": 523, "pref": "Physical", "hrs": 17.0, "tech": 6.0, "sal": 9728.0, "ent": 1946.0, "dei": 0.788, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 16, "cl": "cluster_0", "pc1": 1.408, "pc2": 1.827}, {"id": 462, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 764.0, "ent": 191.0, "dei": 0.415, "bio": 0, "inc": "Unknown", "plat": "nan", "kids": "Yes", "tab": "No", "age": 25, "cl": "cluster_0", "pc1": -0.085, "pc2": -2.778}, {"id": 931, "pref": "Physical", "hrs": 6.0, "tech": 6.0, "sal": 8084.0, "ent": 808.0, "dei": 0.345, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 45, "cl": "cluster_1", "pc1": -1.054, "pc2": -0.046}, {"id": 1035, "pref": "Physical", "hrs": 6.0, "tech": 8.0, "sal": 6422.0, "ent": 642.0, "dei": 0.675, "bio": 0, "inc": "Low", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 15, "cl": "cluster_1", "pc1": 0.717, "pc2": -0.537}, {"id": 30, "pref": "Physical", "hrs": 18.0, "tech": 4.0, "sal": 2840.0, "ent": 284.0, "dei": 0.475, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 25, "cl": "cluster_1", "pc1": 0.339, "pc2": -2.112}, {"id": 241, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 13634.0, "ent": 3409.0, "dei": 0.648, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 24, "cl": "cluster_0", "pc1": -0.088, "pc2": 4.452}, {"id": 799, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 10806.0, "ent": 1081.0, "dei": 0.415, "bio": 1, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 45, "cl": "cluster_2", "pc1": -0.559, "pc2": 1.065}, {"id": 818, "pref": "Digital", "hrs": 1.0, "tech": 6.0, "sal": 9432.0, "ent": 1886.0, "dei": 0.258, "bio": 1, "inc": "Unknown", "plat": "Console", "kids": "No", "tab": "No", "age": 49, "cl": "cluster_2", "pc1": -1.981, "pc2": 1.462}, {"id": 66, "pref": "Physical", "hrs": 11.0, "tech": 10.0, "sal": 8855.0, "ent": 2214.0, "dei": 0.593, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 49, "cl": "cluster_2", "pc1": 0.96, "pc2": 1.974}, {"id": 602, "pref": "Digital", "hrs": 19.0, "tech": 2.0, "sal": 4356.0, "ent": 1089.0, "dei": 0.413, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "No", "age": 32, "cl": "cluster_2", "pc1": -0.492, "pc2": -0.895}, {"id": 925, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 9666.0, "ent": 2416.0, "dei": 0.415, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "No", "age": 40, "cl": "cluster_2", "pc1": -0.72, "pc2": 2.187}, {"id": 755, "pref": "Digital", "hrs": 3.0, "tech": 4.0, "sal": 6941.0, "ent": 1735.0, "dei": 0.463, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 18, "cl": "cluster_0", "pc1": -1.332, "pc2": 0.555}, {"id": 927, "pref": "Digital", "hrs": 8.0, "tech": 9.0, "sal": 10545.0, "ent": 527.0, "dei": 0.5, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 14, "cl": "cluster_1", "pc1": 0.196, "pc2": 0.491}, {"id": 1102, "pref": "Physical", "hrs": 4.0, "tech": 9.0, "sal": 4506.0, "ent": 901.0, "dei": 0.43, "bio": 0, "inc": "Unknown", "plat": "nan", "kids": "No", "tab": "No", "age": 30, "cl": "cluster_0", "pc1": -0.099, "pc2": -0.839}, {"id": 248, "pref": "Digital", "hrs": 4.0, "tech": 5.0, "sal": 8379.0, "ent": 1676.0, "dei": 0.27, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 19, "cl": "cluster_2", "pc1": -1.931, "pc2": 0.874}, {"id": 278, "pref": "Physical", "hrs": 8.0, "tech": 6.0, "sal": 2449.0, "ent": 490.0, "dei": 0.38, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "No", "age": 30, "cl": "cluster_0", "pc1": -0.46, "pc2": -1.99}, {"id": 1403, "pref": "Physical", "hrs": 7.0, "tech": 5.0, "sal": 4875.0, "ent": 244.0, "dei": 0.323, "bio": 1, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 37, "cl": "cluster_1", "pc1": -1.122, "pc2": -1.624}, {"id": 1067, "pref": "Digital", "hrs": 13.0, "tech": 5.0, "sal": 10671.0, "ent": 2668.0, "dei": 0.678, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 11, "cl": "cluster_0", "pc1": 0.298, "pc2": 2.778}, {"id": 480, "pref": "Physical", "hrs": 4.0, "tech": 2.0, "sal": 10663.0, "ent": 2666.0, "dei": 0.15, "bio": 1, "inc": "High", "plat": "Console", "kids": "No", "tab": "No", "age": 38, "cl": "cluster_2", "pc1": -3.147, "pc2": 2.46}, {"id": 427, "pref": "Physical", "hrs": 14.0, "tech": 10.0, "sal": 4831.0, "ent": 1208.0, "dei": 0.895, "bio": 0, "inc": "High", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 43, "cl": "cluster_0", "pc1": 2.724, "pc2": -0.147}, {"id": 124, "pref": "Physical", "hrs": 1.0, "tech": 6.0, "sal": 8870.0, "ent": 1774.0, "dei": 0.258, "bio": 1, "inc": "High", "plat": "nan", "kids": "No", "tab": "No", "age": 52, "cl": "cluster_2", "pc1": -1.94, "pc2": 1.184}, {"id": 1170, "pref": "Physical", "hrs": 0.0, "tech": 7.0, "sal": 3824.0, "ent": 382.0, "dei": 0.53, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 25, "cl": "cluster_1", "pc1": -0.551, "pc2": -1.661}, {"id": 395, "pref": "Digital", "hrs": 18.0, "tech": 6.0, "sal": 3116.0, "ent": 312.0, "dei": 0.555, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "No", "age": 26, "cl": "cluster_1", "pc1": 0.917, "pc2": -1.894}, {"id": 986, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 10428.0, "ent": 2086.0, "dei": 0.415, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 35, "cl": "cluster_2", "pc1": -0.715, "pc2": 2.037}, {"id": 716, "pref": "Physical", "hrs": 3.0, "tech": 8.0, "sal": 7219.0, "ent": 1083.0, "dei": 0.373, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 61, "cl": "cluster_2", "pc1": -0.744, "pc2": 0.104}, {"id": 1135, "pref": "Digital", "hrs": 17.0, "tech": 8.0, "sal": 4050.0, "ent": 810.0, "dei": 0.618, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 54, "cl": "cluster_0", "pc1": 1.628, "pc2": -0.955}, {"id": 1085, "pref": "Digital", "hrs": 16.0, "tech": 2.0, "sal": 5182.0, "ent": 1296.0, "dei": 0.36, "bio": 0, "inc": "High", "plat": "nan", "kids": "Yes", "tab": "No", "age": 33, "cl": "cluster_0", "pc1": -0.862, "pc2": -0.466}, {"id": 498, "pref": "Physical", "hrs": 15.0, "tech": 6.0, "sal": 14229.0, "ent": 711.0, "dei": 0.753, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 51, "cl": "cluster_1", "pc1": 1.256, "pc2": 1.786}, {"id": 45, "pref": "Physical", "hrs": 0.0, "tech": 8.0, "sal": 6216.0, "ent": 932.0, "dei": 0.57, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 55, "cl": "cluster_0", "pc1": -0.093, "pc2": -0.293}, {"id": 60, "pref": "Physical", "hrs": 2.0, "tech": 3.0, "sal": 5222.0, "ent": 261.0, "dei": 0.405, "bio": 0, "inc": "High", "plat": "PC", "kids": "No", "tab": "Yes", "age": 25, "cl": "cluster_1", "pc1": -1.579, "pc2": -1.591}, {"id": 1162, "pref": "Physical", "hrs": 3.0, "tech": 2.0, "sal": 5061.0, "ent": 1012.0, "dei": 0.383, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 19, "cl": "cluster_0", "pc1": -1.902, "pc2": -0.871}, {"id": 24, "pref": "Physical", "hrs": 17.0, "tech": 1.0, "sal": 6378.0, "ent": 319.0, "dei": 0.338, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 60, "cl": "cluster_1", "pc1": -0.883, "pc2": -1.198}, {"id": 875, "pref": "Physical", "hrs": 11.0, "tech": 1.0, "sal": 6326.0, "ent": 1582.0, "dei": 0.233, "bio": 1, "inc": "Unknown", "plat": "nan", "kids": "No", "tab": "No", "age": 36, "cl": "cluster_2", "pc1": -2.179, "pc2": 0.068}, {"id": 482, "pref": "Digital", "hrs": 5.0, "tech": 6.0, "sal": 6518.0, "ent": 1304.0, "dei": 0.328, "bio": 1, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "No", "age": 35, "cl": "cluster_2", "pc1": -1.259, "pc2": 0.025}, {"id": 1325, "pref": "Physical", "hrs": 5.0, "tech": 6.0, "sal": 11301.0, "ent": 2825.0, "dei": 0.328, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "No", "age": 45, "cl": "cluster_2", "pc1": -1.563, "pc2": 3.05}, {"id": 746, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 7995.0, "ent": 1199.0, "dei": 0.648, "bio": 1, "inc": "High", "plat": "Console", "kids": "No", "tab": "Yes", "age": 20, "cl": "cluster_2", "pc1": 0.215, "pc2": 0.445}, {"id": 232, "pref": "Digital", "hrs": 4.0, "tech": 6.0, "sal": 7051.0, "ent": 705.0, "dei": 0.56, "bio": 0, "inc": "Unknown", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 27, "cl": "cluster_1", "pc1": -0.295, "pc2": -0.404}, {"id": 125, "pref": "Physical", "hrs": 9.0, "tech": 9.0, "sal": 7429.0, "ent": 371.0, "dei": 0.518, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 44, "cl": "cluster_1", "pc1": 0.562, "pc2": -0.514}, {"id": 428, "pref": "Digital", "hrs": 10.0, "tech": 8.0, "sal": 7034.0, "ent": 352.0, "dei": 0.495, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "No", "age": 21, "cl": "cluster_1", "pc1": 0.287, "pc2": -0.72}, {"id": 819, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 5483.0, "ent": 1097.0, "dei": 0.415, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 57, "cl": "cluster_0", "pc1": -0.231, "pc2": -0.414}, {"id": 169, "pref": "Digital", "hrs": 13.0, "tech": 8.0, "sal": 7715.0, "ent": 771.0, "dei": 0.798, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 42, "cl": "cluster_1", "pc1": 1.823, "pc2": 0.078}, {"id": 116, "pref": "Digital", "hrs": 12.0, "tech": 4.0, "sal": 5264.0, "ent": 263.0, "dei": 0.62, "bio": 0, "inc": "Low", "plat": "Console", "kids": "No", "tab": "Yes", "age": 13, "cl": "cluster_1", "pc1": 0.262, "pc2": -1.433}, {"id": 1089, "pref": "Physical", "hrs": 8.0, "tech": 4.0, "sal": 5173.0, "ent": 776.0, "dei": 0.3, "bio": 0, "inc": "Unknown", "plat": "Console", "kids": "No", "tab": "No", "age": 45, "cl": "cluster_0", "pc1": -1.248, "pc2": -0.995}, {"id": 987, "pref": "Physical", "hrs": 3.0, "tech": 6.0, "sal": 4686.0, "ent": 1171.0, "dei": 0.293, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 29, "cl": "cluster_0", "pc1": -1.377, "pc2": -0.668}, {"id": 1396, "pref": "Digital", "hrs": 9.0, "tech": 9.0, "sal": 7843.0, "ent": 784.0, "dei": 0.768, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 40, "cl": "cluster_1", "pc1": 1.563, "pc2": 0.137}, {"id": 1425, "pref": "Physical", "hrs": 5.0, "tech": 10.0, "sal": 5269.0, "ent": 790.0, "dei": 0.488, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 35, "cl": "cluster_0", "pc1": 0.426, "pc2": -0.672}, {"id": 416, "pref": "Physical", "hrs": 10.0, "tech": 7.0, "sal": 3413.0, "ent": 683.0, "dei": 0.455, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "No", "age": 42, "cl": "cluster_2", "pc1": 0.057, "pc2": -1.416}, {"id": 142, "pref": "Physical", "hrs": 10.0, "tech": 9.0, "sal": 6090.0, "ent": 1218.0, "dei": 0.785, "bio": 0, "inc": "High", "plat": "Console", "kids": "No", "tab": "Yes", "age": 56, "cl": "cluster_0", "pc1": 1.76, "pc2": 0.142}, {"id": 1234, "pref": "Physical", "hrs": 18.0, "tech": 6.0, "sal": 7303.0, "ent": 730.0, "dei": 0.555, "bio": 1, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 14, "cl": "cluster_1", "pc1": 0.701, "pc2": -0.265}, {"id": 1294, "pref": "Physical", "hrs": 10.0, "tech": 1.0, "sal": 9677.0, "ent": 2419.0, "dei": 0.215, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 60, "cl": "cluster_2", "pc1": -2.459, "pc2": 1.949}, {"id": 763, "pref": "Physical", "hrs": 16.0, "tech": 6.0, "sal": 8094.0, "ent": 809.0, "dei": 0.52, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 40, "cl": "cluster_1", "pc1": 0.451, "pc2": 0.057}, {"id": 1207, "pref": "Physical", "hrs": 1.0, "tech": 6.0, "sal": 8329.0, "ent": 1249.0, "dei": 0.258, "bio": 0, "inc": "Low", "plat": "Console", "kids": "No", "tab": "No", "age": 42, "cl": "cluster_0", "pc1": -1.753, "pc2": 0.447}, {"id": 463, "pref": "Digital", "hrs": 16.0, "tech": 1.0, "sal": 9866.0, "ent": 493.0, "dei": 0.32, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 60, "cl": "cluster_1", "pc1": -1.296, "pc2": -0.028}, {"id": 1244, "pref": "Digital", "hrs": 18.0, "tech": 7.0, "sal": 5719.0, "ent": 572.0, "dei": 0.845, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 22, "cl": "cluster_1", "pc1": 2.1, "pc2": -0.732}, {"id": 79, "pref": "Digital", "hrs": 16.0, "tech": 8.0, "sal": 5815.0, "ent": 291.0, "dei": 0.6, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 19, "cl": "cluster_1", "pc1": 1.236, "pc2": -1.072}, {"id": 1005, "pref": "Physical", "hrs": 13.0, "tech": 9.0, "sal": 9017.0, "ent": 902.0, "dei": 0.838, "bio": 0, "inc": "Low", "plat": "nan", "kids": "No", "tab": "Yes", "age": 47, "cl": "cluster_1", "pc1": 2.146, "pc2": 0.649}, {"id": 1491, "pref": "Physical", "hrs": 2.0, "tech": 6.0, "sal": 2848.0, "ent": 427.0, "dei": 0.525, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 47, "cl": "cluster_1", "pc1": -0.511, "pc2": -1.894}, {"id": 572, "pref": "Digital", "hrs": 2.0, "tech": 8.0, "sal": 4798.0, "ent": 720.0, "dei": 0.605, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 17, "cl": "cluster_1", "pc1": 0.151, "pc2": -0.953}, {"id": 16, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 8970.0, "ent": 1794.0, "dei": 0.665, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 33, "cl": "cluster_0", "pc1": 0.44, "pc2": 1.395}, {"id": 495, "pref": "Digital", "hrs": 11.0, "tech": 5.0, "sal": 5894.0, "ent": 295.0, "dei": 0.393, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 12, "cl": "cluster_1", "pc1": -0.633, "pc2": -1.268}, {"id": 351, "pref": "Physical", "hrs": 19.0, "tech": 9.0, "sal": 5280.0, "ent": 792.0, "dei": 0.943, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 28, "cl": "cluster_1", "pc1": 2.981, "pc2": -0.492}, {"id": 1000, "pref": "Physical", "hrs": 0.0, "tech": 6.0, "sal": 10919.0, "ent": 1638.0, "dei": 0.49, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 24, "cl": "cluster_2", "pc1": -1.285, "pc2": 1.663}, {"id": 275, "pref": "Physical", "hrs": 13.0, "tech": 6.0, "sal": 3996.0, "ent": 799.0, "dei": 0.467, "bio": 1, "inc": "High", "plat": "nan", "kids": "No", "tab": "No", "age": 38, "cl": "cluster_2", "pc1": 0.105, "pc2": -1.152}, {"id": 1192, "pref": "Digital", "hrs": 8.0, "tech": 4.0, "sal": 7464.0, "ent": 373.0, "dei": 0.3, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 36, "cl": "cluster_1", "pc1": -1.427, "pc2": -0.793}, {"id": 272, "pref": "Physical", "hrs": 14.0, "tech": 6.0, "sal": 5458.0, "ent": 1364.0, "dei": 0.485, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 56, "cl": "cluster_2", "pc1": 0.203, "pc2": -0.089}, {"id": 1474, "pref": "Physical", "hrs": 7.0, "tech": 1.0, "sal": 6538.0, "ent": 654.0, "dei": 0.413, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 15, "cl": "cluster_1", "pc1": -1.799, "pc2": -0.858}, {"id": 238, "pref": "Physical", "hrs": 10.0, "tech": 5.0, "sal": 8127.0, "ent": 1219.0, "dei": 0.625, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 39, "cl": "cluster_0", "pc1": 0.199, "pc2": 0.484}, {"id": 586, "pref": "Digital", "hrs": 6.0, "tech": 6.0, "sal": 9056.0, "ent": 2264.0, "dei": 0.595, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 50, "cl": "cluster_2", "pc1": -0.312, "pc2": 1.91}, {"id": 1313, "pref": "Physical", "hrs": 2.0, "tech": 6.0, "sal": 9993.0, "ent": 2498.0, "dei": 0.525, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 36, "cl": "cluster_2", "pc1": -1.027, "pc2": 2.371}, {"id": 695, "pref": "Physical", "hrs": 10.0, "tech": 2.0, "sal": 5202.0, "ent": 1040.0, "dei": 0.255, "bio": 0, "inc": "Unknown", "plat": "Console", "kids": "Yes", "tab": "No", "age": 53, "cl": "cluster_0", "pc1": -1.674, "pc2": -0.776}, {"id": 1002, "pref": "Physical", "hrs": 3.0, "tech": 10.0, "sal": 10000.0, "ent": 2000.0, "dei": 0.453, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 21, "cl": "cluster_0", "pc1": -0.221, "pc2": 1.947}, {"id": 323, "pref": "Physical", "hrs": 16.0, "tech": 4.0, "sal": 5236.0, "ent": 1309.0, "dei": 0.44, "bio": 1, "inc": "High", "plat": "PC", "kids": "Yes", "tab": "No", "age": 31, "cl": "cluster_2", "pc1": -0.286, "pc2": -0.33}, {"id": 783, "pref": "Physical", "hrs": 1.0, "tech": 6.0, "sal": 2912.0, "ent": 582.0, "dei": 0.508, "bio": 0, "inc": "Unknown", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 59, "cl": "cluster_0", "pc1": -0.507, "pc2": -1.703}, {"id": 1359, "pref": "Physical", "hrs": 8.0, "tech": 6.0, "sal": 5713.0, "ent": 1143.0, "dei": 0.63, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 43, "cl": "cluster_2", "pc1": 0.212, "pc2": -0.246}, {"id": 1204, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 5787.0, "ent": 868.0, "dei": 0.665, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 62, "cl": "cluster_1", "pc1": 0.615, "pc2": -0.479}, {"id": 971, "pref": "Physical", "hrs": 3.0, "tech": 5.0, "sal": 4940.0, "ent": 988.0, "dei": 0.502, "bio": 0, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 29, "cl": "cluster_0", "pc1": -0.781, "pc2": -0.758}, {"id": 1467, "pref": "Physical", "hrs": 17.0, "tech": 2.0, "sal": 5349.0, "ent": 535.0, "dei": 0.628, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 26, "cl": "cluster_1", "pc1": 0.173, "pc2": -1.152}, {"id": 527, "pref": "Physical", "hrs": 11.0, "tech": 5.0, "sal": 4358.0, "ent": 436.0, "dei": 0.643, "bio": 0, "inc": "Unknown", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 54, "cl": "cluster_1", "pc1": 0.616, "pc2": -1.408}, {"id": 1426, "pref": "Digital", "hrs": 10.0, "tech": 5.0, "sal": 4020.0, "ent": 1005.0, "dei": 0.625, "bio": 1, "inc": "Unknown", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 61, "cl": "cluster_2", "pc1": 0.283, "pc2": -0.886}, {"id": 1171, "pref": "Physical", "hrs": 16.0, "tech": 8.0, "sal": 6856.0, "ent": 686.0, "dei": 0.6, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 34, "cl": "cluster_1", "pc1": 1.342, "pc2": -0.329}, {"id": 176, "pref": "Physical", "hrs": 10.0, "tech": 10.0, "sal": 4029.0, "ent": 604.0, "dei": 0.825, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 44, "cl": "cluster_1", "pc1": 2.221, "pc2": -1.072}, {"id": 359, "pref": "Digital", "hrs": 0.0, "tech": 2.0, "sal": 9130.0, "ent": 2283.0, "dei": 0.08, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 35, "cl": "cluster_2", "pc1": -3.671, "pc2": 1.563}, {"id": 44, "pref": "Digital", "hrs": 16.0, "tech": 6.0, "sal": 9143.0, "ent": 914.0, "dei": 0.77, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 39, "cl": "cluster_1", "pc1": 1.485, "pc2": 0.558}, {"id": 417, "pref": "Physical", "hrs": 3.0, "tech": 6.0, "sal": 5332.0, "ent": 800.0, "dei": 0.293, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 17, "cl": "cluster_0", "pc1": -1.388, "pc2": -0.903}, {"id": 345, "pref": "Physical", "hrs": 2.0, "tech": 5.0, "sal": 8712.0, "ent": 2178.0, "dei": 0.235, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 22, "cl": "cluster_2", "pc1": -2.301, "pc2": 1.497}, {"id": 1027, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 7426.0, "ent": 1857.0, "dei": 0.665, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 46, "cl": "cluster_0", "pc1": 0.52, "pc2": 1.041}, {"id": 1402, "pref": "Digital", "hrs": 15.0, "tech": 1.0, "sal": 5230.0, "ent": 1046.0, "dei": 0.553, "bio": 1, "inc": "Unknown", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 25, "cl": "cluster_2", "pc1": -0.561, "pc2": -0.706}, {"id": 102, "pref": "Physical", "hrs": 8.0, "tech": 1.0, "sal": 6898.0, "ent": 1035.0, "dei": 0.18, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "No", "age": 15, "cl": "cluster_2", "pc1": -2.654, "pc2": -0.422}, {"id": 108, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 2275.0, "ent": 455.0, "dei": 0.665, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 47, "cl": "cluster_1", "pc1": 0.856, "pc2": -1.944}, {"id": 1490, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 7419.0, "ent": 1484.0, "dei": 0.648, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 37, "cl": "cluster_2", "pc1": 0.252, "pc2": 0.613}, {"id": 1053, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 5247.0, "ent": 787.0, "dei": 0.665, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 49, "cl": "cluster_1", "pc1": 0.734, "pc2": -0.737}, {"id": 965, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 8430.0, "ent": 843.0, "dei": 0.397, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 58, "cl": "cluster_0", "pc1": -0.433, "pc2": 0.137}, {"id": 381, "pref": "Digital", "hrs": 10.0, "tech": 3.0, "sal": 5814.0, "ent": 1453.0, "dei": 0.295, "bio": 1, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 35, "cl": "cluster_2", "pc1": -1.583, "pc2": -0.121}, {"id": 245, "pref": "Digital", "hrs": 20.0, "tech": 4.0, "sal": 3460.0, "ent": 173.0, "dei": 0.51, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 62, "cl": "cluster_1", "pc1": 0.629, "pc2": -1.989}, {"id": 1100, "pref": "Digital", "hrs": 17.0, "tech": 7.0, "sal": 5542.0, "ent": 554.0, "dei": 0.577, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 59, "cl": "cluster_1", "pc1": 1.134, "pc2": -0.857}, {"id": 501, "pref": "Digital", "hrs": 17.0, "tech": 10.0, "sal": 6352.0, "ent": 635.0, "dei": 0.948, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 36, "cl": "cluster_1", "pc1": 3.191, "pc2": -0.315}, {"id": 701, "pref": "Digital", "hrs": 9.0, "tech": 1.0, "sal": 11280.0, "ent": 2256.0, "dei": 0.448, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 14, "cl": "cluster_2", "pc1": -1.845, "pc2": 2.249}, {"id": 129, "pref": "Digital", "hrs": 1.0, "tech": 6.0, "sal": 7778.0, "ent": 1167.0, "dei": 0.258, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 24, "cl": "cluster_2", "pc1": -1.923, "pc2": 0.178}, {"id": 240, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 7315.0, "ent": 1097.0, "dei": 0.415, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 22, "cl": "cluster_2", "pc1": -0.539, "pc2": 0.063}, {"id": 1115, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 8078.0, "ent": 2019.0, "dei": 0.415, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 34, "cl": "cluster_2", "pc1": -0.642, "pc2": 1.297}, {"id": 683, "pref": "Digital", "hrs": 1.0, "tech": 5.0, "sal": 7937.0, "ent": 1587.0, "dei": 0.218, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 46, "cl": "cluster_0", "pc1": -2.134, "pc2": 0.654}, {"id": 483, "pref": "Physical", "hrs": 10.0, "tech": 10.0, "sal": 3825.0, "ent": 382.0, "dei": 0.825, "bio": 1, "inc": "High", "plat": "PC", "kids": "No", "tab": "Yes", "age": 20, "cl": "cluster_1", "pc1": 2.038, "pc2": -1.4}, {"id": 1306, "pref": "Physical", "hrs": 13.0, "tech": 6.0, "sal": 7599.0, "ent": 760.0, "dei": 0.718, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 24, "cl": "cluster_1", "pc1": 1.044, "pc2": -0.098}, {"id": 276, "pref": "Physical", "hrs": 2.0, "tech": 9.0, "sal": 8100.0, "ent": 810.0, "dei": 0.645, "bio": 0, "inc": "Unknown", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 33, "cl": "cluster_1", "pc1": 0.46, "pc2": 0.156}, {"id": 583, "pref": "Physical", "hrs": 18.0, "tech": 9.0, "sal": 6829.0, "ent": 1707.0, "dei": 0.925, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 36, "cl": "cluster_2", "pc1": 2.688, "pc2": 0.943}, {"id": 204, "pref": "Physical", "hrs": 17.0, "tech": 2.0, "sal": 7242.0, "ent": 724.0, "dei": 0.628, "bio": 1, "inc": "Low", "plat": "Console", "kids": "No", "tab": "Yes", "age": 57, "cl": "cluster_1", "pc1": 0.199, "pc2": -0.37}, {"id": 33, "pref": "Digital", "hrs": 3.0, "tech": 7.0, "sal": 7018.0, "ent": 702.0, "dei": 0.332, "bio": 1, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 32, "cl": "cluster_1", "pc1": -1.151, "pc2": -0.458}, {"id": 1320, "pref": "Digital", "hrs": 18.0, "tech": 8.0, "sal": 9879.0, "ent": 494.0, "dei": 0.885, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 46, "cl": "cluster_1", "pc1": 2.57, "pc2": 0.448}, {"id": 814, "pref": "Physical", "hrs": 13.0, "tech": 5.0, "sal": 3642.0, "ent": 910.0, "dei": 0.428, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 16, "cl": "cluster_0", "pc1": -0.196, "pc2": -1.213}, {"id": 998, "pref": "Digital", "hrs": 3.0, "tech": 5.0, "sal": 5956.0, "ent": 596.0, "dei": 0.502, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 45, "cl": "cluster_1", "pc1": -0.704, "pc2": -0.876}, {"id": 382, "pref": "Physical", "hrs": 6.0, "tech": 10.0, "sal": 7800.0, "ent": 1170.0, "dei": 0.755, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 53, "cl": "cluster_0", "pc1": 1.46, "pc2": 0.583}, {"id": 1074, "pref": "Digital", "hrs": 13.0, "tech": 6.0, "sal": 6972.0, "ent": 1743.0, "dei": 0.718, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 41, "cl": "cluster_0", "pc1": 0.99, "pc2": 0.814}, {"id": 1349, "pref": "Digital", "hrs": 7.0, "tech": 8.0, "sal": 4227.0, "ent": 423.0, "dei": 0.443, "bio": 0, "inc": "Unknown", "plat": "Console", "kids": "No", "tab": "No", "age": 36, "cl": "cluster_1", "pc1": 0.09, "pc2": -1.453}, {"id": 579, "pref": "Physical", "hrs": 10.0, "tech": 7.0, "sal": 2692.0, "ent": 404.0, "dei": 0.705, "bio": 1, "inc": "Low", "plat": "Console", "kids": "No", "tab": "Yes", "age": 54, "cl": "cluster_1", "pc1": 1.1, "pc2": -1.818}, {"id": 888, "pref": "Physical", "hrs": 8.0, "tech": 3.0, "sal": 4027.0, "ent": 403.0, "dei": 0.51, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "Yes", "age": 14, "cl": "cluster_1", "pc1": -0.824, "pc2": -1.727}, {"id": 1326, "pref": "Physical", "hrs": 11.0, "tech": 5.0, "sal": 6113.0, "ent": 917.0, "dei": 0.393, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 17, "cl": "cluster_2", "pc1": -0.705, "pc2": -0.524}, {"id": 1327, "pref": "Physical", "hrs": 14.0, "tech": 9.0, "sal": 6472.0, "ent": 647.0, "dei": 0.855, "bio": 1, "inc": "Unknown", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 62, "cl": "cluster_1", "pc1": 2.318, "pc2": -0.32}, {"id": 942, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 4591.0, "ent": 230.0, "dei": 0.665, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 49, "cl": "cluster_1", "pc1": 0.69, "pc2": -1.528}, {"id": 164, "pref": "Physical", "hrs": 7.0, "tech": 4.0, "sal": 4859.0, "ent": 486.0, "dei": 0.533, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 26, "cl": "cluster_1", "pc1": -0.471, "pc2": -1.342}, {"id": 910, "pref": "Physical", "hrs": 17.0, "tech": 6.0, "sal": 2839.0, "ent": 568.0, "dei": 0.788, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 47, "cl": "cluster_1", "pc1": 1.756, "pc2": -1.587}, {"id": 298, "pref": "Digital", "hrs": 10.0, "tech": 10.0, "sal": 4504.0, "ent": 225.0, "dei": 0.825, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 43, "cl": "cluster_1", "pc1": 2.118, "pc2": -1.349}, {"id": 756, "pref": "Physical", "hrs": 15.0, "tech": 9.0, "sal": 6314.0, "ent": 316.0, "dei": 0.873, "bio": 0, "inc": "High", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 33, "cl": "cluster_1", "pc1": 2.558, "pc2": -0.752}, {"id": 406, "pref": "Physical", "hrs": 3.0, "tech": 6.0, "sal": 6797.0, "ent": 1359.0, "dei": 0.543, "bio": 1, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 32, "cl": "cluster_2", "pc1": -0.644, "pc2": 0.231}, {"id": 969, "pref": "Digital", "hrs": 5.0, "tech": 6.0, "sal": 4636.0, "ent": 464.0, "dei": 0.328, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "No", "age": 54, "cl": "cluster_1", "pc1": -1.029, "pc2": -1.398}, {"id": 606, "pref": "Digital", "hrs": 0.0, "tech": 7.0, "sal": 8175.0, "ent": 817.0, "dei": 0.28, "bio": 1, "inc": "High", "plat": "nan", "kids": "Yes", "tab": "No", "age": 27, "cl": "cluster_1", "pc1": -1.671, "pc2": -0.041}, {"id": 421, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 7625.0, "ent": 1525.0, "dei": 0.415, "bio": 1, "inc": "High", "plat": "Console", "kids": "Yes", "tab": "No", "age": 54, "cl": "cluster_2", "pc1": -0.496, "pc2": 0.656}, {"id": 465, "pref": "Digital", "hrs": 4.0, "tech": 5.0, "sal": 4167.0, "ent": 1042.0, "dei": 0.52, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 23, "cl": "cluster_0", "pc1": -0.632, "pc2": -0.916}, {"id": 1188, "pref": "Physical", "hrs": 15.0, "tech": 6.0, "sal": 4407.0, "ent": 661.0, "dei": 0.753, "bio": 0, "inc": "High", "plat": "Console", "kids": "No", "tab": "Yes", "age": 46, "cl": "cluster_1", "pc1": 1.528, "pc2": -1.063}, {"id": 940, "pref": "Digital", "hrs": 9.0, "tech": 4.0, "sal": 10031.0, "ent": 1003.0, "dei": 0.318, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 15, "cl": "cluster_0", "pc1": -1.365, "pc2": 0.604}, {"id": 193, "pref": "Physical", "hrs": 14.0, "tech": 6.0, "sal": 8809.0, "ent": 2202.0, "dei": 0.735, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 21, "cl": "cluster_2", "pc1": 0.823, "pc2": 1.82}, {"id": 675, "pref": "Physical", "hrs": 7.0, "tech": 7.0, "sal": 4645.0, "ent": 465.0, "dei": 0.402, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 32, "cl": "cluster_1", "pc1": -0.306, "pc2": -1.348}, {"id": 352, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 13082.0, "ent": 3270.0, "dei": 0.665, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 57, "cl": "cluster_0", "pc1": 0.208, "pc2": 4.197}, {"id": 859, "pref": "Digital", "hrs": 2.0, "tech": 6.0, "sal": 7430.0, "ent": 743.0, "dei": 0.525, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 29, "cl": "cluster_1", "pc1": -0.745, "pc2": -0.273}, {"id": 64, "pref": "Physical", "hrs": 20.0, "tech": 3.0, "sal": 5814.0, "ent": 872.0, "dei": 0.72, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 38, "cl": "cluster_1", "pc1": 0.972, "pc2": -0.553}, {"id": 1174, "pref": "Physical", "hrs": 5.0, "tech": 10.0, "sal": 8698.0, "ent": 1740.0, "dei": 0.488, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 54, "cl": "cluster_2", "pc1": 0.131, "pc2": 1.358}, {"id": 766, "pref": "Physical", "hrs": 18.0, "tech": 7.0, "sal": 8984.0, "ent": 449.0, "dei": 0.845, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 40, "cl": "cluster_1", "pc1": 2.22, "pc2": 0.083}, {"id": 1441, "pref": "Physical", "hrs": 6.0, "tech": 10.0, "sal": 5186.0, "ent": 519.0, "dei": 0.505, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 16, "cl": "cluster_1", "pc1": 0.55, "pc2": -1.004}, {"id": 262, "pref": "Physical", "hrs": 11.0, "tech": 2.0, "sal": 8769.0, "ent": 877.0, "dei": 0.523, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 53, "cl": "cluster_1", "pc1": -0.656, "pc2": 0.161}, {"id": 343, "pref": "Physical", "hrs": 2.0, "tech": 2.0, "sal": 11078.0, "ent": 2216.0, "dei": 0.115, "bio": 0, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 58, "cl": "cluster_0", "pc1": -3.199, "pc2": 2.092}, {"id": 1221, "pref": "Physical", "hrs": 9.0, "tech": 6.0, "sal": 398.0, "ent": 60.0, "dei": 0.397, "bio": 0, "inc": "Low", "plat": "PC", "kids": "Yes", "tab": "No", "age": 31, "cl": "cluster_1", "pc1": -0.191, "pc2": -3.028}, {"id": 472, "pref": "Digital", "hrs": 0.0, "tech": 6.0, "sal": 9285.0, "ent": 2321.0, "dei": 0.49, "bio": 1, "inc": "Low", "plat": "Console", "kids": "No", "tab": "Yes", "age": 37, "cl": "cluster_2", "pc1": -1.284, "pc2": 1.958}, {"id": 1335, "pref": "Physical", "hrs": 12.0, "tech": 6.0, "sal": 10444.0, "ent": 2611.0, "dei": 0.45, "bio": 0, "inc": "High", "plat": "nan", "kids": "Yes", "tab": "No", "age": 39, "cl": "cluster_0", "pc1": -0.33, "pc2": 2.638}, {"id": 199, "pref": "Physical", "hrs": 10.0, "tech": 9.0, "sal": 10503.0, "ent": 2626.0, "dei": 0.535, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 41, "cl": "cluster_2", "pc1": 0.316, "pc2": 2.815}, {"id": 1232, "pref": "Digital", "hrs": 14.0, "tech": 10.0, "sal": 4326.0, "ent": 649.0, "dei": 0.895, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 12, "cl": "cluster_1", "pc1": 2.707, "pc2": -0.937}, {"id": 918, "pref": "Physical", "hrs": 1.0, "tech": 1.0, "sal": 8859.0, "ent": 886.0, "dei": 0.058, "bio": 0, "inc": "Low", "plat": "nan", "kids": "No", "tab": "No", "age": 30, "cl": "cluster_0", "pc1": -3.567, "pc2": -0.082}, {"id": 744, "pref": "Physical", "hrs": 10.0, "tech": 2.0, "sal": 4556.0, "ent": 683.0, "dei": 0.255, "bio": 0, "inc": "Unknown", "plat": "nan", "kids": "Yes", "tab": "No", "age": 30, "cl": "cluster_0", "pc1": -1.687, "pc2": -1.376}, {"id": 571, "pref": "Physical", "hrs": 10.0, "tech": 5.0, "sal": 7929.0, "ent": 793.0, "dei": 0.625, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 41, "cl": "cluster_1", "pc1": 0.131, "pc2": -0.032}, {"id": 219, "pref": "Physical", "hrs": 3.0, "tech": 5.0, "sal": 6532.0, "ent": 327.0, "dei": 0.253, "bio": 1, "inc": "Low", "plat": "Console", "kids": "Yes", "tab": "No", "age": 33, "cl": "cluster_1", "pc1": -1.803, "pc2": -1.11}, {"id": 454, "pref": "Digital", "hrs": 5.0, "tech": 7.0, "sal": 6222.0, "ent": 1555.0, "dei": 0.617, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 14, "cl": "cluster_0", "pc1": 0.084, "pc2": 0.333}, {"id": 31, "pref": "Digital", "hrs": 14.0, "tech": 4.0, "sal": 2940.0, "ent": 294.0, "dei": 0.405, "bio": 0, "inc": "High", "plat": "PC", "kids": "No", "tab": "No", "age": 34, "cl": "cluster_1", "pc1": -0.244, "pc2": -2.103}, {"id": 57, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 5093.0, "ent": 509.0, "dei": 0.665, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 54, "cl": "cluster_1", "pc1": 0.656, "pc2": -1.075}, {"id": 1211, "pref": "Physical", "hrs": 17.0, "tech": 6.0, "sal": 1707.0, "ent": 341.0, "dei": 0.788, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 29, "cl": "cluster_1", "pc1": 1.894, "pc2": -2.178}, {"id": 1386, "pref": "Digital", "hrs": 15.0, "tech": 10.0, "sal": 9295.0, "ent": 929.0, "dei": 0.663, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "No", "age": 59, "cl": "cluster_1", "pc1": 1.76, "pc2": 0.757}, {"id": 1066, "pref": "Digital", "hrs": 10.0, "tech": 7.0, "sal": 9253.0, "ent": 925.0, "dei": 0.705, "bio": 0, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 22, "cl": "cluster_1", "pc1": 0.87, "pc2": 0.571}, {"id": 431, "pref": "Physical", "hrs": 10.0, "tech": 7.0, "sal": 5507.0, "ent": 551.0, "dei": 0.705, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 39, "cl": "cluster_1", "pc1": 1.085, "pc2": -0.879}, {"id": 725, "pref": "Digital", "hrs": 10.0, "tech": 1.0, "sal": 8379.0, "ent": 1676.0, "dei": 0.465, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 26, "cl": "cluster_2", "pc1": -1.494, "pc2": 0.821}, {"id": 1145, "pref": "Physical", "hrs": 0.0, "tech": 10.0, "sal": 6686.0, "ent": 334.0, "dei": 0.4, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "No", "age": 27, "cl": "cluster_1", "pc1": -0.481, "pc2": -0.827}, {"id": 1006, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 6429.0, "ent": 1286.0, "dei": 0.648, "bio": 1, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 27, "cl": "cluster_2", "pc1": 0.273, "pc2": 0.104}, {"id": 1051, "pref": "Digital", "hrs": 17.0, "tech": 10.0, "sal": 5971.0, "ent": 1194.0, "dei": 0.698, "bio": 1, "inc": "High", "plat": "PC", "kids": "No", "tab": "No", "age": 22, "cl": "cluster_2", "pc1": 1.999, "pc2": 0.076}, {"id": 1346, "pref": "Digital", "hrs": 2.0, "tech": 6.0, "sal": 5040.0, "ent": 1260.0, "dei": 0.525, "bio": 0, "inc": "Low", "plat": "Console", "kids": "No", "tab": "Yes", "age": 29, "cl": "cluster_0", "pc1": -0.609, "pc2": -0.39}, {"id": 1237, "pref": "Digital", "hrs": 10.0, "tech": 7.0, "sal": 8330.0, "ent": 1666.0, "dei": 0.455, "bio": 1, "inc": "High", "plat": "PC", "kids": "Yes", "tab": "No", "age": 17, "cl": "cluster_2", "pc1": -0.299, "pc2": 1.017}, {"id": 1236, "pref": "Digital", "hrs": 14.0, "tech": 7.0, "sal": 4228.0, "ent": 846.0, "dei": 0.525, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 36, "cl": "cluster_2", "pc1": 0.601, "pc2": -0.973}, {"id": 1449, "pref": "Physical", "hrs": 10.0, "tech": 10.0, "sal": 2770.0, "ent": 693.0, "dei": 0.825, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 47, "cl": "cluster_0", "pc1": 2.256, "pc2": -1.329}, {"id": 621, "pref": "Digital", "hrs": 0.0, "tech": 10.0, "sal": 5673.0, "ent": 284.0, "dei": 0.65, "bio": 0, "inc": "Low", "plat": "nan", "kids": "No", "tab": "Yes", "age": 41, "cl": "cluster_1", "pc1": 0.683, "pc2": -1.062}, {"id": 1068, "pref": "Digital", "hrs": 2.0, "tech": 10.0, "sal": 7954.0, "ent": 398.0, "dei": 0.685, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 23, "cl": "cluster_1", "pc1": 0.71, "pc2": -0.291}, {"id": 839, "pref": "Digital", "hrs": 11.0, "tech": 10.0, "sal": 7496.0, "ent": 375.0, "dei": 0.843, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 18, "cl": "cluster_1", "pc1": 2.081, "pc2": -0.358}, {"id": 100, "pref": "Physical", "hrs": 7.0, "tech": 7.0, "sal": 6327.0, "ent": 1265.0, "dei": 0.653, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 44, "cl": "cluster_0", "pc1": 0.529, "pc2": 0.106}, {"id": 533, "pref": "Physical", "hrs": 20.0, "tech": 6.0, "sal": 6179.0, "ent": 618.0, "dei": 0.59, "bio": 1, "inc": "High", "plat": "Console", "kids": "No", "tab": "No", "age": 55, "cl": "cluster_1", "pc1": 1.192, "pc2": -0.634}, {"id": 529, "pref": "Digital", "hrs": 1.0, "tech": 9.0, "sal": 10188.0, "ent": 1528.0, "dei": 0.628, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 50, "cl": "cluster_0", "pc1": 0.213, "pc2": 1.54}, {"id": 1347, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 5988.0, "ent": 1497.0, "dei": 0.665, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 55, "cl": "cluster_2", "pc1": 0.503, "pc2": 0.254}, {"id": 1173, "pref": "Digital", "hrs": 8.0, "tech": 6.0, "sal": 8532.0, "ent": 427.0, "dei": 0.63, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 47, "cl": "cluster_1", "pc1": 0.24, "pc2": -0.219}, {"id": 1179, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 6504.0, "ent": 650.0, "dei": 0.665, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 28, "cl": "cluster_1", "pc1": 0.508, "pc2": -0.554}, {"id": 630, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 4030.0, "ent": 403.0, "dei": 0.665, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 57, "cl": "cluster_1", "pc1": 0.71, "pc2": -1.489}, {"id": 1028, "pref": "Physical", "hrs": 10.0, "tech": 1.0, "sal": 6913.0, "ent": 1383.0, "dei": 0.465, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 50, "cl": "cluster_2", "pc1": -1.332, "pc2": 0.116}, {"id": 271, "pref": "Digital", "hrs": 2.0, "tech": 2.0, "sal": 5401.0, "ent": 1350.0, "dei": 0.365, "bio": 1, "inc": "Unknown", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 56, "cl": "cluster_2", "pc1": -2.121, "pc2": -0.371}, {"id": 1342, "pref": "Physical", "hrs": 19.0, "tech": 8.0, "sal": 10413.0, "ent": 1562.0, "dei": 0.903, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 31, "cl": "cluster_0", "pc1": 2.517, "pc2": 1.752}, {"id": 627, "pref": "Digital", "hrs": 8.0, "tech": 5.0, "sal": 8038.0, "ent": 2010.0, "dei": 0.34, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "No", "age": 46, "cl": "cluster_2", "pc1": -1.265, "pc2": 1.215}, {"id": 1043, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 8931.0, "ent": 2233.0, "dei": 0.665, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 43, "cl": "cluster_2", "pc1": 0.281, "pc2": 1.873}, {"id": 977, "pref": "Digital", "hrs": 10.0, "tech": 5.0, "sal": 8028.0, "ent": 401.0, "dei": 0.625, "bio": 1, "inc": "Unknown", "plat": "nan", "kids": "No", "tab": "Yes", "age": 30, "cl": "cluster_1", "pc1": 0.143, "pc2": -0.444}, {"id": 372, "pref": "Digital", "hrs": 8.0, "tech": 9.0, "sal": 5244.0, "ent": 787.0, "dei": 0.5, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "No", "age": 27, "cl": "cluster_1", "pc1": 0.494, "pc2": -0.716}, {"id": 589, "pref": "Physical", "hrs": 19.0, "tech": 7.0, "sal": 4326.0, "ent": 216.0, "dei": 0.862, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "Yes", "age": 42, "cl": "cluster_1", "pc1": 2.405, "pc2": -1.479}, {"id": 968, "pref": "Physical", "hrs": 15.0, "tech": 6.0, "sal": 6270.0, "ent": 941.0, "dei": 0.502, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 15, "cl": "cluster_0", "pc1": 0.384, "pc2": -0.361}, {"id": 1166, "pref": "Digital", "hrs": 9.0, "tech": 6.0, "sal": 11823.0, "ent": 591.0, "dei": 0.397, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "No", "age": 51, "cl": "cluster_1", "pc1": -0.657, "pc2": 0.818}, {"id": 1147, "pref": "Digital", "hrs": 11.0, "tech": 8.0, "sal": 6172.0, "ent": 926.0, "dei": 0.763, "bio": 1, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 20, "cl": "cluster_1", "pc1": 1.331, "pc2": -0.241}, {"id": 237, "pref": "Physical", "hrs": 0.0, "tech": 4.0, "sal": 9482.0, "ent": 948.0, "dei": 0.16, "bio": 1, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 58, "cl": "cluster_2", "pc1": -2.705, "pc2": 0.349}, {"id": 597, "pref": "Digital", "hrs": 13.0, "tech": 8.0, "sal": 8056.0, "ent": 1208.0, "dei": 0.548, "bio": 1, "inc": "Unknown", "plat": "nan", "kids": "No", "tab": "No", "age": 23, "cl": "cluster_2", "pc1": 0.61, "pc2": 0.535}, {"id": 963, "pref": "Physical", "hrs": 5.0, "tech": 10.0, "sal": 6311.0, "ent": 631.0, "dei": 0.738, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 44, "cl": "cluster_1", "pc1": 1.256, "pc2": -0.446}, {"id": 1446, "pref": "Digital", "hrs": 10.0, "tech": 4.0, "sal": 13046.0, "ent": 652.0, "dei": 0.585, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 24, "cl": "cluster_1", "pc1": -0.279, "pc2": 1.192}, {"id": 1164, "pref": "Physical", "hrs": 9.0, "tech": 6.0, "sal": 6431.0, "ent": 965.0, "dei": 0.397, "bio": 1, "inc": "Low", "plat": "PC", "kids": "Yes", "tab": "No", "age": 46, "cl": "cluster_2", "pc1": -0.569, "pc2": -0.313}, {"id": 591, "pref": "Physical", "hrs": 20.0, "tech": 10.0, "sal": 10680.0, "ent": 1068.0, "dei": 1.0, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 25, "cl": "cluster_1", "pc1": 3.427, "pc2": 1.401}, {"id": 209, "pref": "Physical", "hrs": 11.0, "tech": 6.0, "sal": 8530.0, "ent": 427.0, "dei": 0.433, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 26, "cl": "cluster_1", "pc1": -0.181, "pc2": -0.306}, {"id": 1075, "pref": "Physical", "hrs": 7.0, "tech": 9.0, "sal": 4648.0, "ent": 232.0, "dei": 0.733, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 15, "cl": "cluster_1", "pc1": 1.201, "pc2": -1.421}, {"id": 900, "pref": "Physical", "hrs": 6.0, "tech": 5.0, "sal": 1776.0, "ent": 178.0, "dei": 0.305, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "No", "age": 46, "cl": "cluster_1", "pc1": -1.011, "pc2": -2.575}, {"id": 354, "pref": "Digital", "hrs": 10.0, "tech": 10.0, "sal": 11428.0, "ent": 2857.0, "dei": 0.825, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 58, "cl": "cluster_0", "pc1": 1.759, "pc2": 3.495}, {"id": 59, "pref": "Physical", "hrs": 10.0, "tech": 7.0, "sal": 5817.0, "ent": 582.0, "dei": 0.455, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "No", "age": 57, "cl": "cluster_1", "pc1": 0.052, "pc2": -0.825}, {"id": 304, "pref": "Digital", "hrs": 7.0, "tech": 10.0, "sal": 3066.0, "ent": 767.0, "dei": 0.523, "bio": 1, "inc": "Low", "plat": "Console", "kids": "No", "tab": "No", "age": 56, "cl": "cluster_2", "pc1": 0.732, "pc2": -1.275}, {"id": 1448, "pref": "Physical", "hrs": 5.0, "tech": 1.0, "sal": 3485.0, "ent": 174.0, "dei": 0.378, "bio": 1, "inc": "Low", "plat": "nan", "kids": "No", "tab": "Yes", "age": 21, "cl": "cluster_1", "pc1": -1.932, "pc2": -2.259}, {"id": 844, "pref": "Physical", "hrs": 19.0, "tech": 8.0, "sal": 6644.0, "ent": 1661.0, "dei": 0.653, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "No", "age": 55, "cl": "cluster_0", "pc1": 1.749, "pc2": 0.728}, {"id": 1262, "pref": "Physical", "hrs": 16.0, "tech": 1.0, "sal": 5893.0, "ent": 1473.0, "dei": 0.57, "bio": 0, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 15, "cl": "cluster_0", "pc1": -0.383, "pc2": -0.057}, {"id": 1431, "pref": "Digital", "hrs": 0.0, "tech": 7.0, "sal": 3584.0, "ent": 896.0, "dei": 0.28, "bio": 0, "inc": "Unknown", "plat": "Mobile", "kids": "No", "tab": "No", "age": 37, "cl": "cluster_0", "pc1": -1.38, "pc2": -1.247}, {"id": 1210, "pref": "Digital", "hrs": 11.0, "tech": 6.0, "sal": 4601.0, "ent": 460.0, "dei": 0.683, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 17, "cl": "cluster_1", "pc1": 0.705, "pc2": -1.304}, {"id": 368, "pref": "Digital", "hrs": 10.0, "tech": 5.0, "sal": 6556.0, "ent": 328.0, "dei": 0.375, "bio": 1, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "No", "age": 34, "cl": "cluster_1", "pc1": -0.736, "pc2": -1.028}, {"id": 1358, "pref": "Physical", "hrs": 16.0, "tech": 9.0, "sal": 10682.0, "ent": 1068.0, "dei": 0.89, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 35, "cl": "cluster_1", "pc1": 2.491, "pc2": 1.319}, {"id": 1198, "pref": "Digital", "hrs": 19.0, "tech": 8.0, "sal": 8072.0, "ent": 404.0, "dei": 0.903, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "No", "tab": "Yes", "age": 57, "cl": "cluster_1", "pc1": 2.689, "pc2": -0.139}, {"id": 1305, "pref": "Physical", "hrs": 6.0, "tech": 6.0, "sal": 9763.0, "ent": 1464.0, "dei": 0.595, "bio": 0, "inc": "High", "plat": "nan", "kids": "No", "tab": "Yes", "age": 34, "cl": "cluster_0", "pc1": -0.145, "pc2": 1.221}, {"id": 1233, "pref": "Physical", "hrs": 10.0, "tech": 3.0, "sal": 5045.0, "ent": 757.0, "dei": 0.545, "bio": 0, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "Yes", "age": 30, "cl": "cluster_1", "pc1": -0.405, "pc2": -1.012}, {"id": 705, "pref": "Physical", "hrs": 5.0, "tech": 10.0, "sal": 4785.0, "ent": 718.0, "dei": 0.488, "bio": 0, "inc": "Low", "plat": "Console", "kids": "No", "tab": "No", "age": 34, "cl": "cluster_1", "pc1": 0.446, "pc2": -0.889}, {"id": 234, "pref": "Physical", "hrs": 10.0, "tech": 3.0, "sal": 4337.0, "ent": 867.0, "dei": 0.545, "bio": 0, "inc": "Low", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 54, "cl": "cluster_0", "pc1": -0.318, "pc2": -1.063}, {"id": 619, "pref": "Physical", "hrs": 4.0, "tech": 6.0, "sal": 11001.0, "ent": 2200.0, "dei": 0.31, "bio": 0, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 46, "cl": "cluster_0", "pc1": -1.486, "pc2": 2.275}, {"id": 197, "pref": "Physical", "hrs": 10.0, "tech": 3.0, "sal": 6963.0, "ent": 348.0, "dei": 0.295, "bio": 1, "inc": "Low", "plat": "Mobile", "kids": "No", "tab": "No", "age": 55, "cl": "cluster_1", "pc1": -1.402, "pc2": -0.971}, {"id": 1260, "pref": "Physical", "hrs": 12.0, "tech": 6.0, "sal": 6678.0, "ent": 334.0, "dei": 0.45, "bio": 0, "inc": "Unknown", "plat": "nan", "kids": "Yes", "tab": "No", "age": 39, "cl": "cluster_1", "pc1": 0.079, "pc2": -0.906}, {"id": 82, "pref": "Digital", "hrs": 6.0, "tech": 4.0, "sal": 7621.0, "ent": 381.0, "dei": 0.515, "bio": 0, "inc": "Medium", "plat": "nan", "kids": "Yes", "tab": "Yes", "age": 37, "cl": "cluster_1", "pc1": -0.653, "pc2": -0.669}, {"id": 1405, "pref": "Digital", "hrs": 10.0, "tech": 5.0, "sal": 7771.0, "ent": 1554.0, "dei": 0.375, "bio": 0, "inc": "High", "plat": "Console", "kids": "No", "tab": "No", "age": 28, "cl": "cluster_0", "pc1": -0.817, "pc2": 0.642}, {"id": 598, "pref": "Physical", "hrs": 16.0, "tech": 1.0, "sal": 7342.0, "ent": 1835.0, "dei": 0.57, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "Yes", "tab": "Yes", "age": 21, "cl": "cluster_2", "pc1": -0.589, "pc2": 0.756}, {"id": 1157, "pref": "Physical", "hrs": 12.0, "tech": 6.0, "sal": 5786.0, "ent": 1157.0, "dei": 0.7, "bio": 1, "inc": "Medium", "plat": "nan", "kids": "No", "tab": "Yes", "age": 32, "cl": "cluster_2", "pc1": 0.78, "pc2": -0.181}, {"id": 112, "pref": "Digital", "hrs": 13.0, "tech": 3.0, "sal": 9171.0, "ent": 1834.0, "dei": 0.597, "bio": 1, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "Yes", "age": 44, "cl": "cluster_2", "pc1": -0.299, "pc2": 1.379}, {"id": 1277, "pref": "Physical", "hrs": 6.0, "tech": 8.0, "sal": 6399.0, "ent": 1600.0, "dei": 0.425, "bio": 0, "inc": "High", "plat": "Mobile", "kids": "No", "tab": "No", "age": 58, "cl": "cluster_0", "pc1": -0.207, "pc2": 0.46}, {"id": 781, "pref": "Physical", "hrs": 10.0, "tech": 6.0, "sal": 7708.0, "ent": 1156.0, "dei": 0.415, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "No", "tab": "No", "age": 58, "cl": "cluster_0", "pc1": -0.3, "pc2": 0.284}, {"id": 984, "pref": "Digital", "hrs": 20.0, "tech": 7.0, "sal": 6299.0, "ent": 630.0, "dei": 0.88, "bio": 1, "inc": "Medium", "plat": "Mobile", "kids": "Yes", "tab": "Yes", "age": 54, "cl": "cluster_1", "pc1": 2.489, "pc2": -0.443}, {"id": 800, "pref": "Physical", "hrs": 0.0, "tech": 8.0, "sal": 5952.0, "ent": 1190.0, "dei": 0.57, "bio": 0, "inc": "Low", "plat": "PC", "kids": "No", "tab": "Yes", "age": 37, "cl": "cluster_0", "pc1": -0.181, "pc2": -0.11}, {"id": 1266, "pref": "Digital", "hrs": 10.0, "tech": 3.0, "sal": 3078.0, "ent": 154.0, "dei": 0.295, "bio": 0, "inc": "Medium", "plat": "Console", "kids": "Yes", "tab": "No", "age": 40, "cl": "cluster_1", "pc1": -1.179, "pc2": -2.305}, {"id": 1151, "pref": "Digital", "hrs": 10.0, "tech": 6.0, "sal": 4041.0, "ent": 808.0, "dei": 0.415, "bio": 1, "inc": "Unknown", "plat": "PC", "kids": "Yes", "tab": "No", "age": 59, "cl": "cluster_2", "pc1": -0.281, "pc2": -1.134}, {"id": 825, "pref": "Digital", "hrs": 0.0, "tech": 3.0, "sal": 10233.0, "ent": 512.0, "dei": 0.12, "bio": 1, "inc": "Medium", "plat": "PC", "kids": "No", "tab": "No", "age": 15, "cl": "cluster_1", "pc1": -3.176, "pc2": -0.02}];
+const TOP10 = [{"id": 6, "age": 46, "gender": "Male", "plat": "Console", "actual": "Physical", "p_phy": 0.5457, "p_dig": 0.4543, "pred": "Physical", "ok": true}, {"id": 11, "age": 16, "gender": "Male", "plat": "Mobile", "actual": "Digital", "p_phy": 0.4745, "p_dig": 0.5255, "pred": "Digital", "ok": true}, {"id": 20, "age": 47, "gender": "Male", "plat": "nan", "actual": "Digital", "p_phy": 0.5607, "p_dig": 0.4393, "pred": "Physical", "ok": false}, {"id": 21, "age": 46, "gender": "Female", "plat": "nan", "actual": "Physical", "p_phy": 0.5489, "p_dig": 0.4511, "pred": "Physical", "ok": true}, {"id": 26, "age": 49, "gender": "Female", "plat": "Console", "actual": "Physical", "p_phy": 0.518, "p_dig": 0.482, "pred": "Physical", "ok": true}, {"id": 35, "age": 43, "gender": "Unknown", "plat": "PC", "actual": "Digital", "p_phy": 0.4618, "p_dig": 0.5382, "pred": "Digital", "ok": true}, {"id": 48, "age": 56, "gender": "Female", "plat": "nan", "actual": "Physical", "p_phy": 0.5286, "p_dig": 0.4714, "pred": "Physical", "ok": true}, {"id": 53, "age": 59, "gender": "Other", "plat": "Console", "actual": "Physical", "p_phy": 0.5728, "p_dig": 0.4272, "pred": "Physical", "ok": true}, {"id": 57, "age": 54, "gender": "Male", "plat": "PC", "actual": "Digital", "p_phy": 0.5257, "p_dig": 0.4743, "pred": "Physical", "ok": false}, {"id": 62, "age": 19, "gender": "Male", "plat": "PC", "actual": "Digital", "p_phy": 0.5586, "p_dig": 0.4414, "pred": "Physical", "ok": false}];
+const PLATS = [{"label": "Mobile", "n": 383, "dig": 46.7, "phy": 53.3}, {"label": "Console", "n": 371, "dig": 43.4, "phy": 56.6}, {"label": "None", "n": 0, "dig": NaN, "phy": NaN}, {"label": "PC", "n": 345, "dig": 40.3, "phy": 59.7}];
+const TRIALS = [{"trial": "Baseline DT", "algo": "Decision Tree (ID Split 1300/200)", "auc": 0.583, "acc": 54.5, "ll": 0.623, "win": false, "base": true}, {"trial": "Trial 1", "algo": "Random Forest (5 Baseline Feats)", "auc": 0.4587, "acc": 51.0, "ll": 0.721, "win": false, "base": false}, {"trial": "Trial 2a", "algo": "Random Forest (Cleaned Raw)", "auc": 0.4838, "acc": 51.7, "ll": 0.708, "win": false, "base": false}, {"trial": "Trial 2b", "algo": "Gradient Boosted Trees (Raw)", "auc": 0.4935, "acc": 52.0, "ll": 0.704, "win": false, "base": false}, {"trial": "Trial 3a", "algo": "Random Forest (+Engineered)", "auc": 0.5138, "acc": 52.3, "ll": 0.697, "win": false, "base": false}, {"trial": "Trial 3b", "algo": "Gradient Boosted Trees (+Eng.)", "auc": 0.5164, "acc": 52.7, "ll": 0.695, "win": false, "base": false}, {"trial": "Trial 4a", "algo": "Random Forest (Feat. Selected)", "auc": 0.4996, "acc": 51.3, "ll": 0.701, "win": false, "base": false}, {"trial": "Trial 4b", "algo": "GBT (Feature Selected)", "auc": 0.503, "acc": 51.7, "ll": 0.699, "win": false, "base": false}, {"trial": "Trial 5a", "algo": "XGBoost (+Engineered)", "auc": 0.5011, "acc": 51.3, "ll": 0.703, "win": false, "base": false}, {"trial": "Trial 5b", "algo": "Logistic Regression (Ndewawiyo)", "auc": 0.5553, "acc": 53.3, "ll": 0.688, "win": true, "base": false}];
+
+const svg = document.getElementById("viz");
+const tooltip = document.getElementById("tooltip");
+const stageTitle = document.getElementById("stage-title");
+const stageLegend = document.getElementById("stage-legend");
+const stageCaption = document.getElementById("stage-caption");
+const stageBtns = document.getElementById("stage-btns");
+const stepCounter = document.getElementById("step-counter");
+const chapterSelect = document.getElementById("chapter-select");
+const steps = Array.from(document.querySelectorAll(".step"));
+
+let currentStep = 0;
+let subView = 0;
+let clusterFilter = "all";
+let slideMode = false;
+
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent = null) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function showTip(evt, html) {
+  tooltip.innerHTML = html;
+  tooltip.style.opacity = 1;
+  tooltip.style.left = Math.min(window.innerWidth - 260, evt.clientX + 14) + "px";
+  tooltip.style.top = Math.min(window.innerHeight - 130, evt.clientY - 10) + "px";
+}
+function hideTip() { tooltip.style.opacity = 0; }
+
+function clearStage() {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  stageBtns.innerHTML = "";
+}
+
+function setBtns(items, activeIdx, onClick) {
+  stageBtns.innerHTML = "";
+  items.forEach((lbl, i) => {
+    const b = document.createElement("button");
+    b.className = "stage-btn" + (i === activeIdx ? " active" : "");
+    b.textContent = lbl;
+    b.onclick = () => onClick(i);
+    stageBtns.appendChild(b);
+  });
+}
+
+// === CHAPTER 0: Swarm of 300 real respondents + Data Hygiene Summary ===
+function renderStep0() {
+  clearStage();
+  stageTitle.textContent = "Chapter 1: 1,500 Survey Respondents (56.1% Physical vs. 43.9% Digital)";
+  stageLegend.innerHTML = `<span><i class="leg-dot" style="background:#D01012"></i>Physical (842 &bull; 56.1%)</span>
+                           <span><i class="leg-dot" style="background:#2563EB"></i>Digital (658 &bull; 43.9%)</span>`;
+  stageCaption.textContent = "Each dot = real cleaned respondent from lego_survey_clean (300 stratified sample shown). Hover to inspect.";
+
+  // Hygiene ribbon at top
+  const pills = [
+    ["1,500 Rows Kept", "0% dropped", "#16A34A"],
+    ["0 Missing Values", "Median + Unknown", "#2563EB"],
+    ["6 Neg. Salaries Fixed", "Flagged -> $7,017", "#D01012"],
+    ["16 -> 24 Columns", "+7 GREL Features", "#7C3AED"]
+  ];
+  pills.forEach((p, i) => {
+    const x = 30 + i * 178;
+    el("rect", {x, y: 14, width: 166, height: 48, rx: 9, fill: "#f8fafc", stroke: "#e2e8f0"}, svg);
+    el("rect", {x, y: 14, width: 166, height: 4, rx: 2, fill: p[2]}, svg);
+    const t1 = el("text", {x: x + 12, y: 36, "font-size": 12.5, "font-weight": 700, fill: "#0f172a"}, svg);
+    t1.textContent = p[0];
+    const t2 = el("text", {x: x + 12, y: 52, "font-size": 10.5, fill: "#64748b"}, svg);
+    t2.textContent = p[1];
+  });
+
+  // Split swarm: Physical on left, Digital on right
+  el("text", {x: 205, y: 95, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#D01012"}, svg).textContent = "Physical Sets — 56.1% (842)";
+  el("text", {x: 555, y: 95, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#2563EB"}, svg).textContent = "Digital Gaming — 43.9% (658)";
+  el("line", {x1: 380, y1: 82, x2: 380, y2: 495, stroke: "#e2e8f0", "stroke-dasharray": "4,4"}, svg);
+
+  const phyPts = POINTS.filter(d => d.pref === "Physical");
+  const digPts = POINTS.filter(d => d.pref === "Digital");
+
+  const drawGroup = (arr, startX, cols, color) => {
+    arr.forEach((d, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cx = startX + col * 22 + (row % 2) * 5;
+      const cy = 120 + row * 24;
+      const c = el("circle", {cx, cy, r: 7, fill: color, opacity: 0.88, stroke: "#fff", "stroke-width": 1.2}, svg);
+      c.style.transition = "r 0.35s ease, opacity 0.15s";
+      c.addEventListener("mousemove", e => {
+        c.setAttribute("r", 9.5);
+        showTip(e, `<strong>Respondent #${d.id}</strong><br>Preference: <b>${d.pref}</b><br>Age: ${d.age} &bull; Platform: ${d.plat}<br>Gaming: ${d.hrs} hrs/wk &bull; Tech: ${d.tech}/10<br>Ent. Spend: $${d.ent}/mo`);
+      });
+      c.addEventListener("mouseleave", () => { c.setAttribute("r", 7); hideTip(); });
+    });
+  };
+  drawGroup(phyPts, 48, 14, "#D01012");
+  drawGroup(digPts, 415, 13, "#2563EB");
+}
+
+// === CHAPTER 1: Feature Engineering & EDA Nuance ===
+function renderStep1() {
+  clearStage();
+  stageTitle.textContent = "Chapter 2: Adding Nuance — Platform, Bio Keywords & Engagement";
+  stageLegend.innerHTML = `<span><i class="leg-dot" style="background:#D01012"></i>Physical</span>
+                           <span><i class="leg-dot" style="background:#2563EB"></i>Digital</span>`;
+  setBtns(["Platform Split", "Bio Signal & Spend", "Engagement Scatter"], subView, (i) => { subView = i; renderStep1(); });
+
+  if (subView === 0) {
+    stageCaption.textContent = "Mobile gamers have the highest Digital preference (47.3%); PC gamers the lowest (39.4%).";
+    el("text", {x: 380, y: 34, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#0f172a"}, svg).textContent = "Digital vs. Physical Preference Rate by Gaming Platform (n = 1,500)";
+    // 43.9% avg line
+    const avgX = 160 + 0.439 * 520;
+    el("line", {x1: avgX, y1: 60, x2: avgX, y2: 430, stroke: "#0f172a", "stroke-dasharray": "5,4", "stroke-width": 1.5}, svg);
+    el("text", {x: avgX + 6, y: 74, "font-size": 11, fill: "#0f172a", "font-weight": 600}, svg).textContent = "Overall Digital Avg: 43.9%";
+
+    PLATS.forEach((p, i) => {
+      const y = 100 + i * 82;
+      el("text", {x: 145, y: y + 26, "text-anchor": "end", "font-size": 14, "font-weight": 700, fill: "#1e293b"}, svg).textContent = p.label;
+      el("text", {x: 145, y: y + 43, "text-anchor": "end", "font-size": 11, fill: "#64748b"}, svg).textContent = `n = ${p.n}`;
+      const digW = (p.dig / 100) * 520;
+      const phyW = 520 - digW;
+      const r1 = el("rect", {x: 160, y: y + 4, width: digW, height: 42, rx: 6, fill: "#2563EB", opacity: 0.9}, svg);
+      const r2 = el("rect", {x: 160 + digW + 3, y: y + 4, width: phyW - 3, height: 42, rx: 6, fill: "#D01012", opacity: 0.85}, svg);
+      el("text", {x: 160 + digW / 2, y: y + 30, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#fff"}, svg).textContent = `${p.dig}% Digital`;
+      el("text", {x: 160 + digW + phyW / 2, y: y + 30, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#fff"}, svg).textContent = `${p.phy}% Physical`;
+      r1.addEventListener("mousemove", e => showTip(e, `<strong>${p.label} Gamers</strong><br>Digital: <b>${p.dig}%</b><br>Physical: ${p.phy}%<br>Sample: ${p.n} rows`));
+      r1.addEventListener("mouseleave", hideTip);
+    });
+  } else if (subView === 1) {
+    stageCaption.textContent = "Engineered bio_keyword extraction uncovers a +18.4pp gap between 'digital' and 'offline' bios.";
+    el("text", {x: 380, y: 34, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#0f172a"}, svg).textContent = "Digital Rate by Extracted Bio Keyword (Engineered GREL Feature)";
+    const tags = [
+      ["digital", 54.4, "#2563EB"], ["vr / ai", 49.1, "#2563EB"], ["console / pc", 46.8, "#3B82F6"],
+      ["All Avg (43.9%)", 43.9, "#64748B"], ["builder / parent", 41.2, "#D01012"], ["offline", 36.0, "#D01012"]
+    ];
+    tags.forEach((t, i) => {
+      const y = 78 + i * 64;
+      el("text", {x: 155, y: y + 25, "text-anchor": "end", "font-size": 13, "font-weight": 600, fill: "#1e293b"}, svg).textContent = t[0];
+      const w = (t[1] / 65) * 500;
+      const bar = el("rect", {x: 170, y: y + 6, width: w, height: 30, rx: 6, fill: t[2], opacity: 0.9}, svg);
+      el("text", {x: 170 + w + 10, y: y + 26, "font-size": 13, "font-weight": 700, fill: t[2]}, svg).textContent = t[1] + "% Digital";
+      bar.addEventListener("mousemove", e => showTip(e, `<strong>Bio Tag: ${t[0]}</strong><br>Digital Preference: <b>${t[1]}%</b>`));
+      bar.addEventListener("mouseleave", hideTip);
+    });
+  } else {
+    stageCaption.textContent = "Digital Engagement Index vs. Monthly Entertainment Spend — notice the heavy red/blue overlap.";
+    el("text", {x: 380, y: 28, "text-anchor": "middle", "font-size": 14.5, "font-weight": 700, fill: "#0f172a"}, svg).textContent = "Digital Engagement Index vs. Monthly Entertainment Spend ($)";
+    el("line", {x1: 75, y1: 455, x2: 720, y2: 455, stroke: "#94a3b8"}, svg);
+    el("line", {x1: 75, y1: 55, x2: 75, y2: 455, stroke: "#94a3b8"}, svg);
+    el("text", {x: 395, y: 492, "text-anchor": "middle", "font-size": 12, fill: "#475569"}, svg).textContent = "Digital Engagement Index (0.0 -> 1.0)";
+    el("text", {x: 24, y: 255, "text-anchor": "middle", "font-size": 12, fill: "#475569", transform: "rotate(-90 24 255)"}, svg).textContent = "Monthly Entertainment Spend (USD)";
+    POINTS.forEach(d => {
+      const cx = 75 + Math.min(1, Math.max(0, d.dei)) * 635;
+      const cy = 455 - Math.min(3500, d.ent) / 3500 * 390;
+      const c = el("circle", {cx, cy, r: 4.5, fill: d.pref === "Physical" ? "#D01012" : "#2563EB", opacity: 0.65}, svg);
+      c.addEventListener("mousemove", e => showTip(e, `<strong>ID #${d.id} (${d.pref})</strong><br>DEI: ${d.dei}<br>Ent. Spend: $${d.ent}/mo`));
+      c.addEventListener("mouseleave", hideTip);
+    });
+  }
+}
+
+// === CHAPTER 2 & 3: Interactive Decision Tree (+ Alex Gold Path) ===
+function renderTree(highlightAlex) {
+  clearStage();
+  stageTitle.textContent = highlightAlex
+    ? "Chapter 4: Tracing Customer Alex Through the Baseline Decision Tree"
+    : "Chapter 3: Baseline Decision Tree (max_depth=4, Train=1,300 / Test=200)";
+  stageLegend.innerHTML = highlightAlex
+    ? `<span><i class="leg-dot" style="background:#EAB308"></i>Alex's Path -> Leaf 30</span>
+       <span><i class="leg-dot" style="background:#D01012"></i>Physical Lean</span>
+       <span><i class="leg-dot" style="background:#2563EB"></i>Digital Lean</span>`
+    : `<span><i class="leg-dot" style="background:#D01012"></i>Physical Majority</span>
+       <span><i class="leg-dot" style="background:#2563EB"></i>Digital Majority</span>`;
+  stageCaption.textContent = highlightAlex
+    ? "Alex (11 hrs/wk, Medium income) flows right at every fork into Leaf 30: P(Physical)=52.8%, P(Digital)=47.2% -> Physical."
+    : "Exact Dataiku tree (5 required features). Hover any node to see sample count and class probability.";
+
+  // Tree coordinates
+  const nodes = [
+    {id:"root", x:350, y:48, w:176, h:46, t1:"hours_playing <= 1.5", t2:"n = 1,300 | 56.1% Phy", alex:true, lean:"phy"},
+    {id:"l1", x:155, y:142, w:156, h:44, t1:"tech_savvy <= 3.5", t2:"n = 99 | 57.2% Dig", alex:false, lean:"dig"},
+    {id:"r1", x:520, y:142, w:168, h:44, t1:"hours_playing <= 3.5", t2:"n = 1,201 | 56.5% Phy", alex:true, lean:"phy"},
+    {id:"l2a", x:80, y:242, w:118, h:42, t1:"hrs <= 0.5", t2:"n=19 | 73% Dig", alex:false, lean:"dig"},
+    {id:"l2b", x:225, y:242, w:118, h:42, t1:"tech <= 8.5", t2:"n=80 | 57% Dig", alex:false, lean:"dig"},
+    {id:"r2a", x:375, y:242, w:124, h:42, t1:"tech <= 3.5", t2:"n=105 | 65% Phy", alex:false, lean:"phy"},
+    {id:"r2b", x:565, y:242, w:168, h:44, t1:"hours_playing <= 5.5", t2:"n = 1,096 | 56.0% Phy", alex:true, lean:"phy"},
+    {id:"r3a", x:435, y:344, w:138, h:42, t1:"owns_tablet = No?", t2:"n = 96 | 60% Dig", alex:false, lean:"dig"},
+    {id:"r3b", x:615, y:344, w:166, h:44, t1:"income == Medium?", t2:"n = 1,000 | 56.3% Phy", alex:true, lean:"phy"},
+    {id:"leaf29", x:495, y:448, w:136, h:48, t1:"Leaf 29 (No)", t2:"n = 584 | 58.8% Phy", alex:false, lean:"phy"},
+    {id:"leaf30", x:655, y:448, w:164, h:50, t1:"LEAF 30 (ALEX)", t2:"P(Phy)=52.8% | P(Dig)=47.2%", alex:true, lean:"phy"}
+  ];
+  const edges = [
+    ["root","l1","Yes (<=1.5)",false], ["root","r1","No (11 > 1.5)",true],
+    ["l1","l2a","Yes",false], ["l1","l2b","No",false],
+    ["r1","r2a","Yes",false], ["r1","r2b","No (11 > 3.5)",true],
+    ["r2b","r3a","Yes",false], ["r2b","r3b","No (11 > 5.5)",true],
+    ["r3b","leaf29","No",false], ["r3b","leaf30","Yes (Medium)",true]
+  ];
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  // Feature importance mini-card top-left
+  el("rect", {x: 16, y: 16, width: 210, height: 96, rx: 8, fill: "#f8fafc", stroke: "#e2e8f0"}, svg);
+  el("text", {x: 26, y: 34, "font-size": 10.5, "font-weight": 700, fill: "#0f172a"}, svg).textContent = "Top 5 Gini Feature Importances";
+  [["hours_playing", 51.3, "#D01012"], ["tech_savvy", 20.2, "#EAB308"], ["owns_tablet", 12.8, "#2563EB"], ["income_brkt", 9.3, "#7C3AED"], ["has_kids", 6.4, "#16A34A"]].forEach((f, i) => {
+    const y = 48 + i * 13;
+    el("text", {x: 26, y, "font-size": 9.5, fill: "#334155"}, svg).textContent = f[0];
+    el("rect", {x: 102, y: y - 8, width: f[1] * 1.6, height: 8, rx: 2, fill: f[2]}, svg);
+    el("text", {x: 106 + f[1] * 1.6, y, "font-size": 9, "font-weight": 700, fill: "#475569"}, svg).textContent = f[1] + "%";
+  });
+
+  // Edges
+  edges.forEach(([a, b, lbl, isAlex]) => {
+    const na = byId[a], nb = byId[b];
+    const gold = highlightAlex && isAlex;
+    el("path", {
+      d: `M ${na.x} ${na.y + na.h/2} C ${na.x} ${(na.y+nb.y)/2}, ${nb.x} ${(na.y+nb.y)/2}, ${nb.x} ${nb.y - nb.h/2}`,
+      fill: "none",
+      stroke: gold ? "#EAB308" : "#cbd5e1",
+      "stroke-width": gold ? 4 : 1.8
+    }, svg);
+    const mx = (na.x + nb.x) / 2, my = (na.y + nb.y) / 2;
+    el("text", {x: mx + (nb.x > na.x ? 10 : -10), y: my, "text-anchor": "middle", "font-size": 10, "font-weight": gold ? 700 : 500, fill: gold ? "#92400e" : "#64748b"}, svg).textContent = lbl;
+  });
+
+  // Nodes
+  nodes.forEach(n => {
+    const gold = highlightAlex && n.alex;
+    const g = el("g", {}, svg);
+    el("rect", {
+      x: n.x - n.w/2, y: n.y - n.h/2, width: n.w, height: n.h, rx: 8,
+      fill: gold ? "#fefce8" : "#ffffff",
+      stroke: gold ? "#EAB308" : (n.lean === "dig" ? "#2563EB" : "#D01012"),
+      "stroke-width": gold ? 2.8 : 1.5
+    }, g);
+    el("text", {x: n.x, y: n.y - 4, "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: "#0f172a"}, g).textContent = n.t1;
+    el("text", {x: n.x, y: n.y + 13, "text-anchor": "middle", "font-size": 10, fill: "#475569"}, g).textContent = n.t2;
+    g.style.cursor = "pointer";
+    g.addEventListener("mousemove", e => showTip(e, `<strong>${n.t1}</strong><br>${n.t2}${gold ? "<br><b style='color:#facc15'>Alex traverses this node</b>" : ""}`));
+    g.addEventListener("mouseleave", hideTip);
+  });
+
+  // Animated Alex Gold Dot
+  if (highlightAlex) {
+    const pathPts = [byId.root, byId.r1, byId.r2b, byId.r3b, byId.leaf30];
+    const dot = el("circle", {cx: pathPts[0].x, cy: pathPts[0].y, r: 9, fill: "#EAB308", stroke: "#0f172a", "stroke-width": 2}, svg);
+    let idx = 0;
+    const hop = () => {
+      if (currentStep !== 3) return;
+      idx = (idx + 1) % pathPts.length;
+      dot.style.transition = "all 0.65s ease-in-out";
+      dot.setAttribute("cx", pathPts[idx].x);
+      dot.setAttribute("cy", pathPts[idx].y);
+      setTimeout(hop, idx === pathPts.length - 1 ? 1800 : 800);
+    };
+    setTimeout(hop, 400);
+  }
+}
+
+// === CHAPTER 4: 5 Classification Trials Comparison ===
+function renderStep4() {
+  clearStage();
+  stageTitle.textContent = "Chapter 5: 5 Trials Across 4 Algorithms (Stratified 80/20 Split vs. Baseline)";
+  stageLegend.innerHTML = `<span><i class="leg-dot" style="background:#16A34A"></i>Deployed Winner (Ndewawiyo)</span>
+                           <span><i class="leg-dot" style="background:#EAB308"></i>Step 2 Baseline</span>
+                           <span><i class="leg-dot" style="background:#64748B"></i>Other Trials</span>`;
+  stageCaption.textContent = "Hover any trial bar to inspect ROC AUC, Accuracy @ 0.50, and Log Loss.";
+
+  const baseX = 245, maxW = 440;
+  // 0.50 random guess reference line
+  const randX = baseX + ((0.50 - 0.40) / 0.25) * maxW;
+  el("line", {x1: randX, y1: 30, x2: randX, y2: 475, stroke: "#94a3b8", "stroke-dasharray": "4,4"}, svg);
+  el("text", {x: randX, y: 22, "text-anchor": "middle", "font-size": 10.5, fill: "#64748b"}, svg).textContent = "0.50 Random Baseline";
+
+  TRIALS.forEach((t, i) => {
+    const y = 40 + i * 43;
+    const fill = t.win ? "#16A34A" : (t.base ? "#EAB308" : "#64748B");
+    el("text", {x: baseX - 10, y: y + 19, "text-anchor": "end", "font-size": 11.5, "font-weight": t.win ? 700 : 500, fill: t.win ? "#15803d" : "#1e293b"}, svg).textContent = `${t.trial}: ${t.algo.slice(0,26)}`;
+    const w = Math.max(12, ((t.auc - 0.40) / 0.25) * maxW);
+    const r = el("rect", {x: baseX, y: y + 4, width: w, height: 24, rx: 5, fill, opacity: t.win ? 0.95 : 0.78}, svg);
+    el("text", {x: baseX + w + 8, y: y + 20, "font-size": 11.5, "font-weight": 700, fill}, svg).textContent = `AUC ${t.auc.toFixed(4)}${t.win ? "  ★ DEPLOYED" : ""}`;
+    r.addEventListener("mousemove", e => showTip(e, `<strong>${t.trial} — ${t.algo}</strong><br>ROC AUC: <b>${t.auc.toFixed(4)}</b><br>Accuracy @ 0.50: ${t.acc}%<br>Log Loss: ${t.ll}`));
+    r.addEventListener("mouseleave", hideTip);
+  });
+}
+
+// === CHAPTER 5: Top 10 Test Probabilities ===
+function renderStep5() {
+  clearStage();
+  stageTitle.textContent = "Chapter 6: Top 10 Scored Holdout Customers (lego_model_test_scored)";
+  stageLegend.innerHTML = `<span><i class="leg-dot" style="background:#D01012"></i>P(Physical)</span>
+                           <span><i class="leg-dot" style="background:#2563EB"></i>P(Digital)</span>
+                           <span><i class="leg-dot" style="background:#16A34A"></i>7 / 10 Correct</span>`;
+  stageCaption.textContent = "Probabilities stay tightly calibrated (0.427–0.573) around the 0.50 decision boundary.";
+
+  const x0 = 155, barW = 470;
+  // 0.50 threshold line
+  el("line", {x1: x0 + barW/2, y1: 28, x2: x0 + barW/2, y2: 485, stroke: "#0f172a", "stroke-dasharray": "4,4", "stroke-width": 1.5}, svg);
+  el("text", {x: x0 + barW/2, y: 20, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#0f172a"}, svg).textContent = "0.50 Threshold";
+
+  TOP10.forEach((r, i) => {
+    const y = 38 + i * 44;
+    el("text", {x: x0 - 12, y: y + 18, "text-anchor": "end", "font-size": 12, "font-weight": 700, fill: "#1e293b"}, svg).textContent = `ID #${r.id} (${r.plat})`;
+    const phyW = r.p_phy * barW;
+    const digW = r.p_dig * barW;
+    const b1 = el("rect", {x: x0, y: y + 3, width: phyW, height: 24, rx: 4, fill: "#D01012", opacity: 0.88}, svg);
+    const b2 = el("rect", {x: x0 + phyW + 2, y: y + 3, width: digW - 2, height: 24, rx: 4, fill: "#2563EB", opacity: 0.88}, svg);
+    el("text", {x: x0 + phyW/2, y: y + 19, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#fff"}, svg).textContent = `${(r.p_phy*100).toFixed(1)}%`;
+    el("text", {x: x0 + phyW + digW/2, y: y + 19, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#fff"}, svg).textContent = `${(r.p_dig*100).toFixed(1)}%`;
+    const badgeColor = r.ok ? "#16A34A" : "#DC2626";
+    el("rect", {x: x0 + barW + 14, y: y + 4, width: 68, height: 22, rx: 11, fill: r.ok ? "#dcfce7" : "#fee2e2"}, svg);
+    el("text", {x: x0 + barW + 48, y: y + 19, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: badgeColor}, svg).textContent = r.ok ? "MATCH" : "MISS";
+
+    const tipHtml = `<strong>Customer #${r.id}</strong> (${r.age}y, ${r.gender}, ${r.plat})<br>P(Physical): <b>${r.p_phy}</b><br>P(Digital): <b>${r.p_dig}</b><br>Predicted: ${r.pred} | Actual: ${r.actual}`;
+    b1.addEventListener("mousemove", e => showTip(e, tipHtml)); b1.addEventListener("mouseleave", hideTip);
+    b2.addEventListener("mousemove", e => showTip(e, tipHtml)); b2.addEventListener("mouseleave", hideTip);
+  });
+}
+
+// === CHAPTER 6: 3-Group K-Means Clustering (Interactive PCA Scatter) ===
+function renderStep6() {
+  clearStage();
+  stageTitle.textContent = "Chapter 7: 3-Group K-Means Clustering (LEGO_Customer_Segments_K3)";
+  stageLegend.innerHTML = `<span><i class="leg-dot" style="background:#D01012"></i>C0: Affluent Families (27.5%)</span>
+                           <span><i class="leg-dot" style="background:#2563EB"></i>C1: Budget Gamers (46.1%)</span>
+                           <span><i class="leg-dot" style="background:#16A34A"></i>C2: High-Spend Digital (26.4%)</span>`;
+  stageCaption.textContent = "Click a cluster button below to isolate a persona in 2D PCA space (300 stratified respondents shown).";
+
+  const filters = ["all", "cluster_0", "cluster_1", "cluster_2"];
+  setBtns(["All 3 Clusters", "C0: Affluent Families", "C1: Budget Gamers", "C2: High-Spend Digital"], filters.indexOf(clusterFilter), (i) => {
+    clusterFilter = filters[i];
+    renderStep6();
+  });
+
+  // Axes
+  el("line", {x1: 65, y1: 455, x2: 725, y2: 455, stroke: "#cbd5e1"}, svg);
+  el("line", {x1: 65, y1: 45, x2: 65, y2: 455, stroke: "#cbd5e1"}, svg);
+  el("text", {x: 395, y: 492, "text-anchor": "middle", "font-size": 12, fill: "#475569"}, svg).textContent = "PC1 — Income & Entertainment Spend Intensity";
+  el("text", {x: 22, y: 250, "text-anchor": "middle", "font-size": 12, fill: "#475569", transform: "rotate(-90 22 250)"}, svg).textContent = "PC2 — Digital & Gaming Affinity";
+
+  const colorMap = { cluster_0: "#D01012", cluster_1: "#2563EB", cluster_2: "#16A34A" };
+  const nameMap = { cluster_0: "C0: Affluent Physical Families", cluster_1: "C1: Budget Active Gamers", cluster_2: "C2: High-Spend Digital Enthusiasts" };
+
+  const minX = -3.8, maxX = 4.2, minY = -3.8, maxY = 3.8;
+  POINTS.forEach(d => {
+    const cx = 65 + ((Math.max(minX, Math.min(maxX, d.pc1)) - minX) / (maxX - minX)) * 650;
+    const cy = 455 - ((Math.max(minY, Math.min(maxY, d.pc2)) - minY) / (maxY - minY)) * 400;
+    const active = clusterFilter === "all" || clusterFilter === d.cl;
+    const c = el("circle", {
+      cx, cy, r: active ? 5.5 : 3.2,
+      fill: colorMap[d.cl] || "#64748b",
+      opacity: active ? 0.8 : 0.14,
+      stroke: "#fff", "stroke-width": active ? 0.8 : 0
+    }, svg);
+    c.addEventListener("mousemove", e => showTip(e, `<strong>${nameMap[d.cl]}</strong><br>ID #${d.id} &bull; Pref: <b>${d.pref}</b><br>Salary: $${d.sal} &bull; Ent. Spend: $${d.ent}/mo<br>Gaming: ${d.hrs} hrs/wk &bull; Bio Digital: ${d.bio ? "Yes" : "No"}`));
+    c.addEventListener("mouseleave", hideTip);
+  });
+}
+
+// === CHAPTER 7: Final Deployed Dataiku Flow (23 Nodes Architecture) ===
+function renderStep7() {
+  clearStage();
+  stageTitle.textContent = "Chapter 8: Final Deployed Dataiku MOCK_HACK Flow (23 Nodes)";
+  stageLegend.innerHTML = `<span><i class="leg-dot" style="background:#2563EB"></i>Datasets</span>
+                           <span><i class="leg-dot" style="background:#16A34A"></i>Deployed Models</span>
+                           <span><i class="leg-dot" style="background:#7C3AED"></i>Clustering</span>`;
+  stageCaption.textContent = "End-to-end production pipeline deployed live in Dataiku DSS MOCK_HACK.";
+
+  const boxes = [
+    {id:"raw", x:24, y:215, w:130, h:58, t1:"Raw Survey", t2:"1,500 x 16", c:"#64748B"},
+    {id:"clean", x:185, y:215, w:138, h:58, t1:"lego_survey_clean", t2:"1,500 x 24 (0 nulls)", c:"#2563EB"},
+    {id:"b_tr", x:365, y:55, w:152, h:52, t1:"Baseline ID Split", t2:"1,300 Train / 200 Test", c:"#EAB308"},
+    {id:"b_dt", x:555, y:55, w:176, h:52, t1:"Decision Tree (Step 2)", t2:"AUC 0.583 | Alex = Phy", c:"#EAB308"},
+    {id:"s_sp", x:365, y:215, w:152, h:58, t1:"Stratified 80/20", t2:"1,200 Train / 300 Test", c:"#2563EB"},
+    {id:"mod", x:555, y:175, w:176, h:56, t1:"Deployed: Ndewawiyo", t2:"LogReg | AUC 0.5553", c:"#16A34A"},
+    {id:"scr", x:555, y:255, w:176, h:54, t1:"lego_model_test_scored", t2:"300 rows x 27 cols", c:"#16A34A"},
+    {id:"km", x:365, y:385, w:162, h:56, t1:"LEGO_Customer_Segments", t2:"K-Means k = 3 (6Vaza5D4)", c:"#7C3AED"},
+    {id:"cl", x:555, y:385, w:176, h:56, t1:"lego_customer_clusters", t2:"3 Actionable Personas", c:"#7C3AED"}
+  ];
+  const links = [
+    ["raw","clean"], ["clean","b_tr"], ["b_tr","b_dt"],
+    ["clean","s_sp"], ["s_sp","mod"], ["s_sp","scr"], ["mod","scr"],
+    ["clean","km"], ["km","cl"]
+  ];
+  const byId = Object.fromEntries(boxes.map(b => [b.id, b]));
+  links.forEach(([a, b]) => {
+    const ba = byId[a], bb = byId[b];
+    const x1 = ba.x + ba.w, y1 = ba.y + ba.h/2;
+    const x2 = bb.x, y2 = bb.y + bb.h/2;
+    el("path", {d: `M ${x1} ${y1} C ${(x1+x2)/2} ${y1}, ${(x1+x2)/2} ${y2}, ${x2} ${y2}`, fill:"none", stroke:"#94a3b8", "stroke-width":2}, svg);
+  });
+  boxes.forEach(b => {
+    const g = el("g", {}, svg);
+    el("rect", {x:b.x, y:b.y, width:b.w, height:b.h, rx:9, fill:"#fff", stroke:b.c, "stroke-width":2.2}, g);
+    el("rect", {x:b.x, y:b.y, width:b.w, height:6, rx:3, fill:b.c}, g);
+    el("text", {x:b.x + b.w/2, y:b.y + 27, "text-anchor":"middle", "font-size":11.5, "font-weight":700, fill:"#0f172a"}, g).textContent = b.t1;
+    el("text", {x:b.x + b.w/2, y:b.y + 44, "text-anchor":"middle", "font-size":10, fill:"#475569"}, g).textContent = b.t2;
+  });
+
+  // Bottom verdict banner
+  el("rect", {x: 24, y: 465, width: 708, height: 42, rx: 8, fill: "#f0fdf4", stroke: "#16A34A"}, svg);
+  el("text", {x: 378, y: 491, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, fill: "#166534"}, svg).textContent = "VERDICT: Launch Phygital Hybrid — F2P Digital Acquisition (Cluster 1) + High-Margin Physical & STEM (Clusters 0 & 2)";
+}
+
+const RENDERERS = [
+  renderStep0,
+  renderStep1,
+  () => renderTree(false),
+  () => renderTree(true),
+  renderStep4,
+  renderStep5,
+  renderStep6,
+  renderStep7
+];
+
+function setStep(idx) {
+  idx = Math.max(0, Math.min(steps.length - 1, idx));
+  currentStep = idx;
+  steps.forEach((s, i) => s.classList.toggle("active", i === idx));
+  stepCounter.textContent = `${idx + 1} / ${steps.length}`;
+  chapterSelect.value = String(idx);
+  RENDERERS[idx]();
+}
+
+function nextStep() {
+  const n = Math.min(steps.length - 1, currentStep + 1);
+  setStep(n);
+  if (!slideMode) steps[n].scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function prevStep() {
+  const p = Math.max(0, currentStep - 1);
+  setStep(p);
+  if (!slideMode) steps[p].scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function jumpStep(i) {
+  setStep(i);
+  if (!slideMode) steps[i].scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function toggleMode() {
+  slideMode = !slideMode;
+  document.body.classList.toggle("slide-mode", slideMode);
+  document.getElementById("mode-btn").textContent = slideMode ? "Scroll Mode" : "Slide Mode";
+  setStep(currentStep);
+}
+function goFull() {
+  const e = document.documentElement;
+  if (!document.fullscreenElement) {
+    if (e.requestFullscreen) e.requestFullscreen();
+    else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+function resetView() {
+  subView = 0; clusterFilter = "all";
+  setStep(0);
+  if (!slideMode) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// IntersectionObserver for smooth R2D3 scrollytelling
+const io = new IntersectionObserver((entries) => {
+  if (slideMode) return;
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      const idx = parseInt(en.target.dataset.step);
+      if (idx !== currentStep) setStep(idx);
+    }
+  });
+}, { rootMargin: "-35% 0px -45% 0px", threshold: 0.05 });
+steps.forEach(s => io.observe(s));
+
+// Top progress hairline
+window.addEventListener("scroll", () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = h > 0 ? (window.scrollY / h) * 100 : 0;
+  document.getElementById("progress-fill").style.width = pct + "%";
+});
+
+// Keyboard shortcuts (F, R, Left/Right arrows)
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") nextStep();
+  if (e.key === "ArrowLeft") prevStep();
+  if (e.key === "f" || e.key === "F") goFull();
+  if (e.key === "r" || e.key === "R") resetView();
+});
+
+// Initialize
+const m = location.hash.match(/slide=(\d+)/);
+if (m) {
+  slideMode = true;
+  document.body.classList.add("slide-mode");
+  document.getElementById("mode-btn").textContent = "Scroll Mode";
+  setStep(parseInt(m[1]) - 1);
+} else {
+  setStep(0);
+}
+setTimeout(() => document.getElementById("bar").classList.add("dimmed"), 2500);
+</script>
+</body>
+</html>

@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RapidQuiz & Spelling Bee Knowledge Engine — All 19 Decks</title>
+<!-- KaTeX for instant math rendering -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<!-- Tesseract.js for client-side OCR from pasted/uploaded screenshots & images -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #131a2a;
+    --panel-2: #1a2338;
+    --border: #283552;
+    --text: #eef2ff;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --highlight: #fde047;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(11, 15, 25, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px;
+  }
+  .top-bar {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.2px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 6px;
+  }
+  .kbd {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+  }
+  .search-wrap {
+    flex: 1 1 380px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  #searchInput {
+    width: 100%;
+    padding: 11px 95px 11px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--accent);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 1.05rem;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  }
+  #searchInput:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2);
+  }
+  #clearBtn {
+    position: absolute;
+    right: 8px;
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 9px;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  #clearBtn:hover { color: var(--text); border-color: var(--accent); }
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: 0.15s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    color: #fff;
+    border-color: transparent;
+  }
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 14px 18px 40px;
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .container { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .panel h3 {
+    margin: 0 0 10px;
+    font-size: 0.92rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  /* OCR Drop / Paste Zone */
+  .ocr-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    background: var(--panel-2);
+    cursor: pointer;
+    transition: 0.15s;
+    margin-bottom: 10px;
+  }
+  .ocr-zone:hover, .ocr-zone.dragover {
+    border-color: var(--green);
+    background: rgba(52, 211, 153, 0.08);
+  }
+  .ocr-zone p { margin: 4px 0; font-size: 0.84rem; color: var(--muted); }
+  .ocr-zone strong { color: var(--text); }
+  #ocrPreview {
+    max-width: 100%;
+    max-height: 150px;
+    border-radius: 8px;
+    margin-top: 8px;
+    display: none;
+    border: 1px solid var(--border);
+  }
+  #ocrStatus {
+    font-size: 0.8rem;
+    color: var(--amber);
+    margin: 6px 0;
+    min-height: 18px;
+  }
+  #ocrText {
+    width: 100%;
+    min-height: 74px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 0.82rem;
+    resize: vertical;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .chip:hover {
+    background: var(--accent);
+    color: #0b0f19;
+    font-weight: 700;
+  }
+  .deck-filter {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 0.84rem;
+    margin-bottom: 10px;
+  }
+  .stats-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top-hit {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.12));
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .top-hit-badge {
+    display: inline-block;
+    background: var(--green);
+    color: #052e16;
+    font-weight: 800;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 13px 15px;
+    margin-bottom: 10px;
+    transition: border-color 0.12s;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: var(--accent-2);
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .card-body {
+    font-size: 0.9rem;
+    color: #dbeafe;
+  }
+  .card-body ul {
+    margin: 4px 0 4px 18px;
+    padding: 0;
+  }
+  .card-body li { margin-bottom: 4px; }
+  pre.code-block {
+    background: #070a12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    overflow-x: auto;
+    font-size: 0.8rem;
+    color: #a5f3fc;
+    margin: 6px 0 0;
+  }
+  mark {
+    background: var(--highlight);
+    color: #0f172a;
+    padding: 0 3px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  /* Spelling Bee / Rapid Term Trainer */
+  .bee-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .bee-prompt {
+    font-size: 1.05rem;
+    color: #e2e8f0;
+    margin: 10px 0 14px;
+    padding: 12px;
+    background: var(--panel-2);
+    border-radius: 8px;
+    border-left: 4px solid var(--amber);
+  }
+  .bee-input-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #beeInput {
+    flex: 1 1 240px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
+    font-family: ui-monospace, monospace;
+  }
+  .btn {
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.86rem;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #082f49; border: none; }
+  .btn.green { background: var(--green); color: #052e16; border: none; }
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 10px;
+  }
+  .term-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .term-word {
+    font-weight: 800;
+    color: var(--amber);
+    font-size: 0.96rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .term-def {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+    margin-top: 5px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-bar">
+    <div class="brand">⚡ RapidQuiz & Spelling Bee Engine <span class="kbd">/</span></div>
+    <div class="search-wrap">
+      <input id="searchInput" type="text" placeholder="Type keywords, formula, acronym, or paste screenshot (Ctrl+V)..." autocomplete="off" autofocus />
+      <button id="clearBtn" title="Clear search (Esc)">Esc</button>
+    </div>
+    <div class="mode-tabs">
+      <button class="tab-btn active" data-tab="searchTab">⚡ Instant Search</button>
+      <button class="tab-btn" data-tab="glossaryTab">🔤 Glossary & Spelling</button>
+      <button class="tab-btn" data-tab="beeTab">🐝 Spelling Bee / Drill</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Left Sidebar: Screenshot / Image OCR Analyzer + Filters -->
+  <aside>
+    <div class="panel" style="margin-bottom: 14px;">
+      <h3>📸 Image / Screenshot OCR <span class="kbd">Ctrl+V</span></h3>
+      <div id="ocrZone" class="ocr-zone" tabindex="0">
+        <strong>Paste Screenshot (Ctrl+V)</strong>
+        <p>or click / drop a Kahoot question image here</p>
+        <input id="ocrFileInput" type="file" accept="image/*" class="hidden" />
+        <img id="ocrPreview" alt="Screenshot preview" />
+      </div>
+      <div id="ocrStatus">Ready — paste any quiz screenshot for instant OCR + auto-search.</div>
+      <textarea id="ocrText" placeholder="Extracted OCR text from screenshot appears here (editable)..."></textarea>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button id="searchOcrBtn" class="btn primary" style="flex:1;">Search OCR Text</button>
+        <button id="extractKeywordsBtn" class="btn" title="Filter to high-signal terms">Key Terms</button>
+      </div>
+      <div id="ocrChips" class="chip-row"></div>
+    </div>
+
+    <div class="panel">
+      <h3>📚 Deck & Content Filter</h3>
+      <select id="deckSelect" class="deck-filter">
+        <option value="all">All 19 Presentations (Full Knowledge Base)</option>
+      </select>
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:var(--muted); cursor:pointer; margin-bottom:8px;">
+        <input id="includeCodeChk" type="checkbox" checked /> Include Python reference code cells
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:var(--muted); cursor:pointer;">
+        <input id="fuzzyChk" type="checkbox" checked /> Fuzzy / partial spelling match
+      </label>
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+      <div style="font-size:0.78rem; color:var(--muted);">
+        <strong>Shortcuts:</strong><br>
+        • <span class="kbd">/</span> Focus search bar<br>
+        • <span class="kbd">Esc</span> Clear query<br>
+        • <span class="kbd">Ctrl+V</span> Anywhere to OCR screenshot
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main>
+    <!-- TAB 1: INSTANT KAHOOT SEARCH -->
+    <section id="searchTab">
+      <div class="stats-bar">
+        <span id="resultStats">Showing all sections</span>
+        <span>Ranked by exact phrase, term match & BM25-style keyword density</span>
+      </div>
+      <div id="topHitContainer"></div>
+      <div id="resultsContainer"></div>
+    </section>
+
+    <!-- TAB 2: GLOSSARY & SPELLING INDEX -->
+    <section id="glossaryTab" class="hidden">
+      <div class="stats-bar">
+        <span id="glossaryStats">Key terms & definitions</span>
+        <input id="glossaryFilter" type="text" placeholder="Filter terms or spellings..." style="padding:6px 10px; border-radius:7px; border:1px solid var(--border); background:var(--panel); color:var(--text);" />
+      </div>
+      <div id="glossaryContainer" class="glossary-grid"></div>
+    </section>
+
+    <!-- TAB 3: SPELLING BEE & RAPID RECALL DRILL -->
+    <section id="beeTab" class="hidden">
+      <div class="bee-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="color:var(--amber); font-size:1.05rem;">🐝 Technical Spelling Bee & Definition Blitz</strong>
+          <span id="beeScore" style="font-size:0.88rem; color:var(--green); font-weight:700;">Score: 0 / 0 | Streak: 0</span>
+        </div>
+        <div id="beeClue" class="bee-prompt">Click "Next Prompt" to start!</div>
+        <div class="bee-input-row">
+          <input id="beeInput" type="text" placeholder="Type exact spelling of the term..." autocomplete="off" />
+          <button id="beeCheckBtn" class="btn green">Check Spelling</button>
+          <button id="beeSpeakBtn" class="btn" title="Pronounce term aloud">🔊 Pronounce</button>
+          <button id="beeHintBtn" class="btn">💡 Hint</button>
+          <button id="beeNextBtn" class="btn primary">Next Prompt →</button>
+        </div>
+        <div id="beeFeedback" style="margin-top:10px; font-weight:700; min-height:22px;"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const ENTRIES = [{"id": 1, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Highlights", "content": "- Q-Table and limitations of Q-table (Lack of Generalization, Data Inefficiency)\n- Foundations of Deep RL & Exercise: The Runner\n- Deep Q-Networks (DQN): The Breakthrough & Exercise: High Correlation\n- High Correlation, CNN Model Unstable Training, DQN Core Concepts: Stability, DQN Improvements\n- Policy Gradient, Policy Gradient Theorem & REINFORCE\n- AI Agents and examples (AlphaGo, OpenAI Five / AlphaStar, Robotic Arm Manipulation, Data Center Cooling)", "type": "note"}, {"id": 2, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Q-Table & Curse of Dimensionality", "content": "- **Q-table:** Lookup table where rows = States ($S$), columns = Actions ($A$), and cells = expected future reward $Q(s, a)$.\n- **Limitation:** Curse of dimensionality in high-dimensional environments (e.g., Atari 2600 screen resolution $210 \\times 160$ pixels, 128 colors $\\rightarrow 128^{33,600} \\approx 10^{70,000}$ states).\n- **Lack of Generalization:** Moving a ball by 1 pixel—e.g., from $(10, 10)$ to $(10, 11)$—looks like a completely new unseen state in a Q-table.\n- **Data Inefficiency:** Visiting every state multiple times to converge is intractable.", "type": "note"}, {"id": 3, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Exercise: The Runner", "content": "- **Track:** 10 meters long.\n- **State ($s$):** Continuous position in $[0.0, 10.0]$ (e.g., $2.45\\text{m}$ or $9.12\\text{m}$).\n- **Goal:** Reach finish line at $10.0\\text{m}$.\n- **Reward:** $+100$ at goal, $0$ elsewhere.\n- **Actions:** Move Left, Move Right, or Forward.", "type": "note"}, {"id": 4, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "From Tabular to Approximate RL & DQN", "content": "- Parameterized functions: $Q(s, a; \\theta)$, $V(s; \\theta)$, $\\pi(a \\mid s; \\theta)$.\n- Stochastic Gradient Descent (SGD): $\\theta_{\\text{new}} \\leftarrow \\theta_{\\text{old}} - \\alpha \\nabla_{\\theta} L(\\theta)$.\n- **Research Example cited:** Wang, Y., Wang, L., & Dong, X. (2021). *An intelligent TCP congestion control method based on deep Q network.* Future Internet, 13(10), 261.\n- **Exercise: High Correlation (Visual GridWorld):** Multi-dimensional pixel matrix where player is `0.5`, goal is `1`, actions are `0: 'Up'`, `1: 'Down'`, `2: 'Left'`, `3: 'Right'`. Consecutive states $t$ and $t+1$ can have very high correlation (e.g., 99.0% difference map showing mostly unchanged pixels), causing unstable online training.", "type": "note"}, {"id": 5, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "DQN Stability & Improvements", "content": "- **Experience Replay:** Store $(s_t, a_t, r_t, s_{t+1})$ transitions in a replay buffer and sample random mini-batches to break temporal correlations and improve data efficiency.\n- **Target Q-value:**\n  $$y_t = r_t + \\gamma \\max_{a'} Q(s_{t+1}, a'; \\theta^-)$$\n- **Loss Function (MSE):**\n  $$L(\\theta) = \\mathbb{E}\\left[(y_t - Q(s_t, a_t; \\theta))^2\\right]$$\n- **DQN Improvements:**\n  - **Double DQN:** Mitigates Q-value overestimation: $y^{DDQN} = r_t + \\gamma Q\\left(s_{t+1}, \\arg\\max_{a'} Q(s_{t+1}, a'; \\theta); \\theta^-\\right)$.\n  - **Dueling Network Architectures:** Separates state value and action advantage: $Q(s, a) = V(s; \\theta_V) + A(s, a; \\theta_A)$.\n  - **Prioritized Experience Replay (PER):** Samples transitions with probability proportional to $|\\text{TD\\_error}|$.\n  - **Noisy Networks:** Adds learnable noise to weights for exploration.", "type": "note"}, {"id": 6, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Policy Gradient & REINFORCE", "content": "- Directly learns stochastic/continuous policy $\\pi(a \\mid s; \\theta)$.\n- **Policy Objective:** $J(\\theta) = \\mathbb{E}_{\\tau \\sim \\pi_\\theta}[R(\\tau)]$.\n- **Policy Gradient Theorem / REINFORCE:**\n  $$\\nabla_\\theta J(\\theta) = \\mathbb{E}_{\\tau \\sim \\pi_\\theta}\\left[\\sum_{t=0}^T \\nabla_\\theta \\log \\pi_\\theta(a_t \\mid s_t) G_t\\right]$$\n  Monte Carlo policy gradient can suffer from high variance due to full trajectory returns $G_t$.", "type": "note"}, {"id": 7, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "RL Components & Real-World AI Agent Examples", "content": "- **Core RL Loop:** Agent, Environment, State ($s$), Action ($a$), Reward ($r$), Policy (e.g., Q-Learning, PPO, SAC).\n- **AlphaGo (DeepMind):** $19 \\times 19$ Go board, stone positions as state, valid intersections as actions, $+1$ win / $-1$ loss reward (Silver et al., *Nature*, 2016).\n- **OpenAI Five (Dota 2) & AlphaStar (StarCraft II):** Coordinated multi-agent/real-time strategy with high action rates and objective-based rewards.\n- **Robotic Arm Manipulation:** Continuous joint torques/voltages, proximity/grasping rewards vs. collision/knock-over penalties.\n- **Data Center Cooling (Google):** Sensor state (server temps, power, ambient temp), cooling controls (pump speeds, valves), maximizing cooling-to-power efficiency within safe temperature limits.", "type": "note"}, {"id": 8, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Summary", "content": "Covered Q-table limitations, Deep RL foundations, The Runner exercise, DQN breakthrough, High Correlation exercise and analysis, CNN online training instability vs. replay buffer stability, DQN stability mechanisms, and RL agent examples.", "type": "note"}, {"id": 9, "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Summary (Python Code)", "content": "# Reference snippet: DQN Target & REINFORCE gradient conceptual illustration\nimport numpy as np\n\ndef dqn_target(reward, next_q_values, gamma=0.99, done=False):\n    if done:\n        return reward\n    return reward + gamma * np.max(next_q_values)\n\nprint('Sample DQN target:', dqn_target(reward=0.0, next_q_values=np.array([1.2, 3.4, 2.1])))", "type": "code"}, {"id": 10, "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Highlights & Topics", "content": "- Introduction to Algorithms and Complexity\n- Feature Engineering: Definition, Importance, and Key Concepts\n- Feature Creation & Domain-Specific Features (Temporal, Cyclical, Event-Based, Relational, Geospatial)\n- Techniques and Case Studies (Finance ratios, TF-IDF text exercise)\n- Feature Transformation (Logarithmic, Box-Cox)\n- Feature Selection & Dimensionality Reduction (Filter method / correlation matrix, PCA)\n- Summary & Advanced Topics in Feature Engineering", "type": "note"}, {"id": 11, "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Algorithms & Algorithmic Complexity", "content": "- **Algorithm:** Finite, step-by-step sequence of well-defined instructions to solve a problem or compute a function.\n- **Machine Learning Algorithm:** Statistical procedure learning patterns directly from data rather than hard-coded rules (e.g., supervised regression/classification, unsupervised clustering/dimensionality reduction, deep learning, ANN, ELM).\n- **Algorithmic Complexity:** Classifies how execution time or memory grows with input size $n$ (Big-$O$, $\\Omega$, $\\Theta$, little-$o$, little-$\\omega$).", "type": "note"}, {"id": 12, "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Feature Engineering, Extraction & Selection", "content": "- **Importance:** Captures underlying patterns to boost accuracy and creates interpretable domain features (e.g., `debt_to_income_ratio`).\n- **Feature Extraction:** Transforming raw data into informative, non-redundant features while reducing dimensionality (e.g., edges/textures in images, TF-IDF/embeddings in NLP).\n- **Finance Case Study:**\n  - $\\text{Debt-to-Income Ratio (DTI)} = \\frac{\\text{Total Debt}}{\\text{Annual Income}}$\n  - $\\text{Loan-to-Income Ratio} = \\frac{\\text{Loan Amount}}{\\text{Annual Income}}$\n  - $\\text{Credit Utilization} = \\frac{\\text{Credit Card Balance}}{\\text{Credit Limit}}$\n- **Text Exercise (TF-IDF):** Given 5 restaurant/food reviews (*'The pizza was great, and the service was good.'*, *'The service was very slow, but the food was great.'*, *'I loved the sushi, the best sushi I have ever had.'*, *'The pizza was just okay, not great.'*, *'Good food, good service, great experience overall.'*), extract TF-IDF features using `TfidfVectorizer` from `sklearn.feature_extraction.text`.\n- **TF-IDF Formulas:** $\\text{TF-IDF} = \\text{TF} \\times \\text{IDF}$, with $\\text{tf}(t, d) = \\frac{f_{t,d}}{\\sum_{t'} f_{t',d}}$ and $\\text{idf}(t, D) = \\log_{10}\\frac{N}{n_t}$.", "type": "note"}, {"id": 13, "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Domain-Specific Features & Transformations", "content": "- **Domain Features:** Temporal (from timestamps such as `01/09/2025 10:34`), Cyclical, Event-Based, Relational, and Geospatial (e.g., `country_name`, `city_name`, `specific_location`, `latitude`, `longitude`, `category`).\n- **Log Transform:** $y = \\log(x)$ — compresses right-skewed distributions.\n- **Box-Cox Transform:**\n  $$y^{(\\lambda)} = \\begin{cases} \\frac{x^\\lambda - 1}{\\lambda} & \\text{if } \\lambda \\neq 0 \\\\ \\log(x) & \\text{if } \\lambda = 0 \\end{cases}$$\n- **Feature Selection & Dimensionality Reduction:** Filter methods (e.g., inspecting a Feature Correlation Matrix to spot highly correlated features like `Monthly_Income` and `Annual_Income` with correlation $1.00$, or `Credit_Card_Balance` and `Credit_Limit` at $0.82$) and Principal Component Analysis (PCA).", "type": "note"}, {"id": 14, "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Summary", "content": "Covered algorithms and complexity, feature engineering, feature creation and domain-specific features, transformations (Log & Box-Cox), feature selection (filter/correlation) and PCA.", "type": "note"}, {"id": 15, "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Summary (Python Code)", "content": "# Exercise: TF-IDF feature extraction on the sample reviews\nfrom sklearn.feature_extraction.text import TfidfVectorizer\n\nreviews = [\n    \"The pizza was great, and the service was good.\",\n    \"The service was very slow, but the food was great.\",\n    \"I loved the sushi, the best sushi I have ever had.\",\n    \"The pizza was just okay, not great.\",\n    \"Good food, good service, great experience overall.\"\n]\n\nvectorizer = TfidfVectorizer()\ntfidf_matrix = vectorizer.fit_transform(reviews)\nprint(\"Vocabulary size:\", len(vectorizer.get_feature_names_out()))\nprint(\"TF-IDF matrix shape:\", tfidf_matrix.shape)", "type": "code"}, {"id": 16, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Highlights", "content": "- Introduction to Neural Networks: The Perceptron\n- Activation Functions (Step, Sigmoid, Tanh, ReLU, Linear)\n- Multi-Layer Perceptron (MLP) & ANN Topologies\n- Feedforward and Backpropagation", "type": "note"}, {"id": 17, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "ML Overview & Biological vs. Artificial Neuron", "content": "- **ML Paradigms & Tasks:** Supervised Learning (Classification, Regression — Logistic Regression, ANN, Random Forest), Unsupervised Learning (Clustering — K-means, K-medoids, STING; Association Rules — Apriori).\n- **Biological Neuron:** Dendrites receive signals, cell body/nucleus processes them, axon transmits signal across synapse.\n- **Perceptron:** Computes weighted sum $z = b + \\sum_{i=1}^m w_i x_i$ (or $b_0 + b_1 x_1 + \\dots + b_m x_m$) and applies activation function $Y' = f(z)$. Limited to linearly separable problems as a single linear classifier.", "type": "note"}, {"id": 18, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Activation Functions", "content": "- **Step Function:** Outputs $\\{0, 1\\}$ based on threshold $\\theta$ (e.g., if $\\sum x_i = 14$ and $\\theta = 42$, output is $0$).\n- **Sigmoid:** $\\sigma(x) = \\frac{1}{1 + e^{-x}}$, squashes output to $(0, 1)$, non-linear and differentiable (useful for probabilities).\n- **Tanh:** $\\tanh(x)$, zero-centered non-linear activation.\n- **ReLU (Rectified Linear Unit):** $f(x) = \\max(0, x)$, range $[0, \\infty)$ (slide notes range notation $(0, \\infty)$), widely used in modern ANNs.\n- **Linear:** $f(x) = x$.", "type": "note"}, {"id": 19, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Perceptron Training (Hebbian / Error-Correction Rule) & Worked Example", "content": "- **Weight Update Rule:** $w_i^{\\text{new}} = w_i^{\\text{old}} + \\alpha \\cdot e \\cdot x_i$, where $\\alpha$ is learning rate (usually $< 0.5$) and $e = \\text{target} - \\text{output}$.\n- **Dataset in Slides:** `(1, 2) -> 1`, `(2, 4) -> 1`, `(-5, 2) -> 0`, `(-4, -1) -> 0`, with $\\alpha = 0.3$ and step threshold $\\theta = 0$.\n- **Resulting Model in Slides:** $Y' = x_1 - 0.1 x_2$ (100% training accuracy on the sample; tested on `(-2, 3) -> 0`, `(1, -1) -> 1`).", "type": "note"}, {"id": 20, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "MLP Topologies & Backpropagation Steps", "content": "- **Topologies:** Fully connected, feed-forward, recurrent networks, and Multi-Layer Perceptrons (MLP).\n- **9-Step Feedforward & Backpropagation Outline:**\n  1. Select random weights.\n  2. Input training pattern $[x_1, x_2, \\dots, x_m]$.\n  3. Compute hidden layer values.\n  4. Compute output layer values.\n  5. Compute output layer error: $e_{ok} = t_k - o_k$.\n  6. Compute hidden layer error: $e_{hj} = h_j(1 - h_j) \\sum_{k=1}^K e_{ok} \\times v_{jk}$.\n  7. Update hidden-to-output weights: $v_{jk}^{\\text{New}} = v_{jk}^{\\text{Old}} + \\alpha \\times e_{ok} \\times h_j$.\n  8. Update input-to-hidden weights: $w_{ij}^{\\text{New}} = w_{ij}^{\\text{Old}} + \\alpha \\times e_{hj} \\times x_i$.\n  9. Repeat from Step 2 for the next sample.", "type": "note"}, {"id": 21, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Summary", "content": "Introduced ML tasks, biological neurons and perceptrons, activation functions, perceptron training with worked examples, MLP topologies, and feedforward/backpropagation steps.", "type": "note"}, {"id": 22, "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Summary (Python Code)", "content": "# Verify the perceptron training example from Artificial Neural Network.pptx\nimport numpy as np\n\nX = np.array([[1.0, 2.0], [2.0, 4.0], [-5.0, 2.0], [-4.0, -1.0]])\ny = np.array([1, 1, 0, 0])\nw = np.array([-0.5, 0.5])\nalpha = 0.3\ntheta = 0.0\n\nfor epoch in range(2):\n    for x_i, target in zip(X, y):\n        net = np.dot(w, x_i)\n        pred = 1 if net >= theta else 0\n        err = target - pred\n        if err != 0:\n            w = w + alpha * err * x_i\n\nprint(\"Learned weights:\", np.round(w, 4))", "type": "code"}, {"id": 23, "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Highlights", "content": "- **Foundations of Attention Model:** Why a new architecture was needed, magic of self-attention, Encoder-Decoder model.\n- **Transformer Architectures:** BERT, GPT, T5, and choosing the right architecture for the task.\n- **Pretraining and Fine-tuning:** Learning from large text corpora and adapting to downstream tasks.", "type": "note"}, {"id": 24, "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Self-Attention, Q/K/V, and Scaled Dot-Product Attention", "content": "- **Analogy:** At a crowded party, you focus on a friend's conversation but shift attention immediately if someone calls your name.\n- **Example:** *\"The animal didn't cross the street because it was too tired\"* — linking *\"it\"* to *\"animal\"*.\n- **Query ($Q$), Key ($K$), Value ($V$):** Created via linear projections ($W_Q, W_K, W_V$) of input embeddings.\n- **Process:** Dot-product score ($Q \\cdot K$), scale by $\\frac{1}{\\sqrt{d_k}}$ to stabilize gradients, apply softmax for attention weights, compute weighted sum of $V$.\n- **Formula:**\n  $$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$$", "type": "note"}, {"id": 25, "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Positional Encoding & Multi-Head Attention", "content": "- Transformers are order-agnostic without positional information; **Positional Encoding** adds position signatures to embeddings:\n  $$PE_{(pos, 2i)} = \\sin\\left(\\frac{pos}{10000^{2i/d_{\\text{model}}}}\\right), \\quad PE_{(pos, 2i+1)} = \\cos\\left(\\frac{pos}{10000^{2i/d_{\\text{model}}}}\\right)$$\n- **Multi-Head Attention:** Runs multiple scaled dot-product attention heads in parallel with distinct projections so different heads capture diverse syntactic/semantic relationships.", "type": "note"}, {"id": 26, "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Transformer Taxonomy & Fine-Tuning", "content": "- **Encoder-only (e.g., BERT):** Bidirectional self-attention; strong for NLU tasks (sentiment analysis, QA, NER, text classification).\n- **Decoder-only (e.g., GPT):** Causal/masked left-to-right attention ($j \\le i$); strong for NLG tasks (language modeling, text/code generation, chatbots, generative summarization).\n- **Encoder-Decoder (e.g., T5, BART):** Sequence-to-sequence transformations (machine translation, abstractive summarization, image captioning with ViT + Decoder).\n- **Fine-Tuning:** Pick a pretrained model, attach a task-specific head (e.g., dense + softmax for classification, start/end span heads for QA), and train on task-labeled data.", "type": "note"}, {"id": 27, "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Summary", "content": "Covered attention foundations, self-attention analogy and Q/K/V mechanism, scaled dot-product attention, sinusoidal positional encoding, multi-head attention, Encoder-Decoder/BERT/GPT/T5 taxonomy, and fine-tuning.", "type": "note"}, {"id": 28, "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Summary (Python Code)", "content": "# Scaled dot-product attention implementation\nimport numpy as np\n\ndef softmax(x, axis=-1):\n    e_x = np.exp(x - np.max(x, axis=axis, keepdims=True))\n    return e_x / np.sum(e_x, axis=axis, keepdims=True)\n\ndef scaled_dot_product_attention(Q, K, V):\n    d_k = K.shape[-1]\n    scores = (Q @ K.T) / np.sqrt(d_k)\n    weights = softmax(scores, axis=-1)\n    return weights @ V, weights\n\nrng = np.random.default_rng(42)\nQ = rng.normal(size=(4, 8))\nK = rng.normal(size=(4, 8))\nV = rng.normal(size=(4, 8))\nout, attn_weights = scaled_dot_product_attention(Q, K, V)\nprint(\"Attention output shape:\", out.shape)\nprint(\"Row sums of attention weights:\", np.round(attn_weights.sum(axis=-1), 4))", "type": "code"}, {"id": 29, "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Highlights & Learning Outcomes", "content": "- Understand Time Series and its characteristics (Trend, Seasonality, Cyclic Patterns, Noise)\n- Visualization in finance (e.g., daily closing stock prices, GDP) and trend vs. no-trend exercises\n- Trend detection using Moving Average (SMA for 5, 10, 15, and 30 days)\n- Seasonality detection using Seasonal Decomposition and Autocorrelation Function (ACF)\n- Autoregression, Autoregressive Neural Networks (AR-NN), and NeuralProphet", "type": "note"}, {"id": 30, "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas", "content": "- **Time Series Components:**\n  - **Trend:** Long-term upward, downward, or stable movement.\n  - **Seasonality:** Recurring patterns at regular/fixed intervals (daily, weekly, monthly, yearly).\n  - **Cyclic Patterns:** Irregular fluctuations.\n  - **Noise:** Random variations without pattern.\n- **Simple Moving Average (SMA):**\n  $$SMA_t = \\frac{X_t + X_{t-1} + X_{t-2} + \\dots + X_{t-(N-1)}}{N}$$\n- **Seasonal Decomposition:** Decomposes a time series (e.g., 200-sample sales data) into Trend, Seasonality, and Residuals.\n- **Autocorrelation Function (ACF):** Measures correlation between a series and lagged versions of itself; regular peaks indicate seasonality, while series with no trend/seasonality decay rapidly within confidence bounds.\n- **Autoregressive Neural Networks (AR-NN) & NeuralProphet:** Use neural networks / past observations to forecast future values in time series (stocks, weather, speech).", "type": "note"}, {"id": 31, "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Summary", "content": "Covered time series characteristics, financial visualization, trend vs. no-trend sales exercises, moving averages (5, 10, 15, 30 days), seasonal decomposition, ACF analysis, AR-NN, and NeuralProphet.", "type": "note"}, {"id": 32, "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Summary (Python Code)", "content": "# Moving average & lag autocorrelation example\nimport numpy as np\nimport pandas as pd\n\ndates = pd.date_range(\"2025-02-01\", periods=60, freq=\"D\")\nrng = np.random.default_rng(42)\nprices = 50.0 + 0.3 * np.arange(60) + rng.normal(0, 1.5, size=60)\ndf_ts = pd.DataFrame({\"price\": prices}, index=dates)\nfor w in [5, 10, 15, 30]:\n    df_ts[f\"sma_{w}\"] = df_ts[\"price\"].rolling(window=w).mean()\n\nprint(df_ts.tail(3))\nprint(\"Lag-1 autocorrelation:\", round(df_ts[\"price\"].autocorr(lag=1), 4))", "type": "code"}, {"id": 33, "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Highlights", "content": "- Motivation: Why traditional neural networks struggle with grid-like image data\n- Core Building Blocks: Convolution, Activation, and Pooling layers + Fully Connected layer\n- Architecture assembly, Training process, Landmark CNN architectures (LeNet, AlexNet, VGGNet / VGG16), and modern applications (detection, segmentation)", "type": "note"}, {"id": 34, "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers", "content": "- **Visual Cortex (Hubel & Wiesel, 1959):** Early layers detect simple features (edges, corners, colors); deeper layers detect complex patterns (eyes, textures, shapes).\n- **Convolution Layer:** Slides a learnable filter/kernel over input patches, computing element-wise products and sums to produce a 2D feature/activation map.\n- **Stride & Padding:** Stride is filter step size (1 or 2); padding adds border values (often zeros) around input. Output dimension formula shown in slides:\n  $$\\text{Output Dim} = \\frac{\\text{Input Dim} - \\text{filter size} + 2 \\times \\text{Padding}}{\\text{Stride}} + 1$$\n- **Activation Layer:** Introduces non-linearity element-wise, commonly ReLU: $f(x) = \\max(0, x)$.\n- **Pooling Layer:** Downsamples spatial dimensions (e.g., $2\\times 2$ max pooling or average pooling) to reduce parameters, denoise, and encourage generalized features.\n- **Fully Connected (FC) Layer:** Flattens high-level feature maps into a 1D vector for final classification (typically with Softmax).", "type": "note"}, {"id": 35, "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Training & Landmark Architectures", "content": "- **Training Loop:** Initialize weights $\\rightarrow$ Forward pass $\\rightarrow$ Compute loss $\\rightarrow$ Backpropagation $\\rightarrow$ Update weights (e.g., SGD with momentum, Adam) $\\rightarrow$ Repeat across epochs.\n- **AlexNet (2012):** ILSVRC breakthrough for 1,000-class image classification; used ReLU, Dropout, and GPUs (Krizhevsky et al.).\n- **VGGNet / VGG16 (2014):** Deep architecture using stacked $3\\times 3$ convolutions (two $3\\times 3$ convs have a $5\\times 5$ receptive field with more non-linearity and fewer parameters; Simonyan & Zisserman).", "type": "note"}, {"id": 36, "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Summary", "content": "Covered CNN motivation, visual cortex similarity, convolution operations/exercises, stride and padding, activation and pooling layers, FC layers, classic CNN assembly, training loop, and landmark architectures.", "type": "note"}, {"id": 37, "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Summary (Python Code)", "content": "# Convolution & 2x2 Max Pooling example from CNN.pptx\nimport numpy as np\n\nimg = np.array([\n    [1, 1, 1, 0, 0],\n    [0, 1, 1, 1, 0],\n    [0, 0, 1, 1, 1],\n    [0, 0, 1, 1, 0],\n    [0, 1, 1, 0, 0]\n])\nkernel = np.array([\n    [1, 0, 1],\n    [0, 1, 0],\n    [1, 0, 1]\n])\nconv_out = np.zeros((3, 3), dtype=int)\nfor i in range(3):\n    for j in range(3):\n        conv_out[i, j] = np.sum(img[i:i+3, j:j+3] * kernel)\n\nprint(\"3x3 Convolved Feature Map:\\n\", conv_out)", "type": "code"}, {"id": 38, "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Highlights", "content": "- **Part I — Data Understanding:** Importance of a first look, data collection & initial assessment (structured, unstructured, semi-structured), and Exploratory Data Analysis (EDA).\n- **Part II — Data Cleaning:** Common data quality issues, strategies for missing data (imputation), duplicates, structural errors/inconsistencies, and outlier detection/management.", "type": "note"}, {"id": 39, "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Key Concepts & Outlier IQR Rule", "content": "- **Data Types:** Structured (tables, SQL), Unstructured (audio, video, images, text, documents), Semi-structured (JSON, XML, emails, web pages).\n- **EDA & Descriptive Statistics:**\n  - *Central Tendency:* Mean, Median (robust to outliers), Mode.\n  - *Dispersion:* Standard Deviation / Variance, Range, Interquartile Range ($\\text{IQR} = Q_3 - Q_1$).\n- **Data Cleaning:** Handling missing values via imputation, removing duplicates to prevent bias, fixing inconsistencies/structural errors, and detecting outliers via box plots or IQR:\n  $$\\text{Lower Bound} = Q_1 - 1.5 \\times \\text{IQR}, \\quad \\text{Upper Bound} = Q_3 + 1.5 \\times \\text{IQR}$$\n  Points with $x < Q_1 - 1.5 \\times \\text{IQR}$ or $x > Q_3 + 1.5 \\times \\text{IQR}$ are flagged as outliers.", "type": "note"}, {"id": 40, "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Summary", "content": "Covered data preparation importance, data collection and types, EDA and descriptive statistics, data quality verification, imputation, duplicate removal, and IQR/box-plot outlier detection.", "type": "note"}, {"id": 41, "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Summary (Python Code)", "content": "# IQR outlier detection helper\nimport numpy as np\n\ndata = np.array([12, 15, 14, 16, 18, 15, 14, 17, 100])\nq1, q3 = np.percentile(data, [25, 75])\niqr = q3 - q1\nlower = q1 - 1.5 * iqr\nupper = q3 + 1.5 * iqr\noutliers = data[(data < lower) | (data > upper)]\nprint(f\"Q1={q1}, Q3={q3}, IQR={iqr}, Bounds=[{lower}, {upper}], Outliers={outliers}\")", "type": "code"}, {"id": 42, "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Highlights", "content": "- **Data Encoding:** Ordinal Encoding vs. One-Hot Encoding (pros, cons, when to use).\n- **Feature Scaling:** Normalization (Min-Max Scaling) and Standardization (Z-score Scaling).\n- **Outlier Handling:** Visual/statistical detection (box plots, scatter plots, IQR, Z-score) and capping / Winsorizing.\n- **Splitting Datasets:** Train/Test (e.g., 80/20), Train/Validation/Test (e.g., 70%/15%/15%), and K-Fold Cross-Validation.\n- **Evaluation Metrics:** Classification metrics (Accuracy, Precision, Recall, F1-Score, ROC-AUC) and Clustering metrics (Silhouette Coefficient, Davies-Bouldin Index).", "type": "note"}, {"id": 43, "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Key Formulas & Metrics", "content": "- **Min-Max Normalization:** $X' = \\frac{X - X_{\\min}}{X_{\\max} - X_{\\min}}$ (scales typically to $[0, 1]$; useful for distance-based models like KNN and clustering).\n- **Z-Score Standardization:** $X' = \\frac{X - \\mu}{\\sigma}$ (mean $0$, variance $1$; useful for linear models, SVM, neural networks).\n- **Winsorizing (Capping):** Replacing detected outliers with nearest acceptable lower/upper bound rather than dropping rows.\n- **Classification Metrics:**\n  - $\\text{Accuracy} = \\frac{TP + TN}{TP + TN + FP + FN}$, $\\quad \\text{Precision} = \\frac{TP}{TP + FP}$, $\\quad \\text{Recall} = \\frac{TP}{TP + FN}$, $\\quad F_1 = 2 \\cdot \\frac{P \\times R}{P + R}$, $\\quad \\text{ROC-AUC} = \\text{Area}(TPR, FPR)$.\n- **Clustering Metrics:**\n  - **Silhouette Coefficient:** $\\frac{b - a}{\\max(a, b)}$ ($a$ = mean intra-cluster distance, $b$ = mean nearest-cluster distance).\n  - **Davies-Bouldin Index:** $\\frac{1}{k}\\sum_{i=1}^k \\max_{j \\neq i} \\frac{s_i + s_j}{d_{ij}}$ ($s$ = cluster dispersion, $d_{ij}$ = distance between centroids).", "type": "note"}, {"id": 44, "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Summary", "content": "Covered ordinal and one-hot encoding, Min-Max and Z-score scaling, Winsorizing/capping, train/val/test splits and k-fold cross-validation, classification metrics, and clustering metrics.", "type": "note"}, {"id": 45, "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Summary (Python Code)", "content": "# Scaling & Winsorizing example\nimport numpy as np\nfrom sklearn.preprocessing import MinMaxScaler, StandardScaler\n\nvals = np.array([[10.0], [20.0], [30.0], [40.0], [200.0]])\nq1, q3 = np.percentile(vals, [25, 75])\niqr = q3 - q1\ncapped = np.clip(vals, q1 - 1.5 * iqr, q3 + 1.5 * iqr)\nprint(\"Winsorized values:\", capped.ravel())\nprint(\"Min-Max scaled:\", np.round(MinMaxScaler().fit_transform(capped).ravel(), 3))\nprint(\"Standardized:\", np.round(StandardScaler().fit_transform(capped).ravel(), 3))", "type": "code"}, {"id": 46, "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Highlights", "content": "- Shallow Network (ANN) vs. Deep Network (DNN)\n- Backpropagation, chain rule, gradient descent, and the **Vanishing Gradient Problem**\n- Solutions: Layer-wise unsupervised pre-training (Autoencoders), ReLU activation, smarter weight initialization (Xavier/Glorot, He), Overfitting & Underfitting, Regularization, Dropout, and Batch Normalization", "type": "note"}, {"id": 47, "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Why Gradients Vanish & How to Mitigate", "content": "- **Sigmoid & Derivative:** $\\sigma(x) = \\frac{1}{1+e^{-x}}$ has derivative $\\sigma'(x) = \\sigma(x)(1-\\sigma(x))$ with a maximum of $0.25$ at $x=0$. Repeated multiplication via the chain rule across layers shrinks gradients exponentially (e.g., scaling by $\\le 0.25$ per layer), causing early layers to learn much more slowly than later layers.\n- **Optimization & Gradient Descent:** Minimizing loss $\\sum_{i=1}^N \\ell(f_W(x_i), y_i)$ via small step updates $w^{(t+1)} = w^{(t)} - \\alpha \\frac{d\\ell}{dy}$ (as written on the slide).\n- **Layer-Wise Pre-training & Autoencoders:** Train layers bottom-up (e.g., autoencoders learning compressed bottleneck representations $z$ or denoising $x$ from corrupted $\\bar{x}$), then fine-tune end-to-end with backpropagation.\n- **Modern Remedies:** ReLU (derivative $1$ for positive inputs), Xavier/Glorot or He weight initialization (avoiding all-zero weights), Batch Normalization, Regularization, and Dropout.", "type": "note"}, {"id": 48, "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Summary", "content": "Covered shallow vs. deep networks, gradient descent and chain rule, vanishing gradients with Sigmoid vs. ReLU, layer-wise pre-training and autoencoders, weight initialization, overfitting/underfitting, regularization, dropout, and batch normalization.", "type": "note"}, {"id": 49, "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Summary (Python Code)", "content": "# Compare Sigmoid max derivative decay vs ReLU derivative across 5 layers\nlayers = range(1, 6)\nsigmoid_decay = [0.25 ** k for k in layers]\nrelu_grad = [1.0 ** k for k in layers]\nfor l, s, r in zip(layers, sigmoid_decay, relu_grad):\n    print(f\"Layer {l} backprop factor -> Sigmoid max: {s:.6f} | ReLU: {r:.1f}\")", "type": "code"}, {"id": 50, "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Highlights", "content": "- Why Deep Learning? Automatic hierarchical feature learning, scalability with data, and state-of-the-art results vs. manual feature engineering in traditional ML.\n- Shallow Network (ANN) vs. Deep Network (DNN) and Multi-Layer Perceptrons (MLPs).\n- **Supervised Deep Learning Models:** FNNs / MLPs, CNNs, RNNs, LSTMs, Transformers.\n- **Unsupervised Deep Learning Models:** Autoencoders (AEs), Variational Autoencoders (VAEs), Generative Adversarial Networks (GANs), Self-Organizing Maps (SOMs), Restricted Boltzmann Machines (RBMs), Deep Belief Networks (DBNs).\n- **SOM Mechanics:** 2D neuron grid with weight vectors $w_i$; Best Matching Unit (BMU) via minimum Euclidean distance $c = \\arg\\min_i \\|x - w_i\\|$, followed by neighborhood weight adaptation $w_i(t+1) = w_i(t) + \\alpha(t) \\cdot h_{ci}(t) \\cdot (x - w_i(t))$.", "type": "note"}, {"id": 51, "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Worked SOM BMU Example from Slides", "content": "- Input vector $x = [0.3, 0.8, 0.1]$ and 3D neuron weights:\n  - $w_1 = [0.1, 0.2, 0.7] \\rightarrow$ distance $\\approx 0.8718$\n  - $w_2 = [0.4, 0.9, 0.2] \\rightarrow$ distance $\\approx 0.1732$ (**BMU**)\n  - $w_3 = [0.8, 0.1, 0.3] \\rightarrow$ distance $\\approx 0.8832$\n  - $w_4 = [0.5, 0.5, 0.5] \\rightarrow$ distance $\\approx 0.5385$", "type": "note"}, {"id": 52, "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Summary", "content": "Covered deep learning motivation, shallow vs. deep networks and MLPs, supervised and unsupervised deep architectures, unsupervised learning/clustering, autoencoders and denoising autoencoders, and SOM competition/adaptation with numerical BMU calculation.", "type": "note"}, {"id": 53, "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Summary (Python Code)", "content": "# Verify the SOM BMU Euclidean distance example from Deep Learning.pptx\nimport numpy as np\n\nx = np.array([0.3, 0.8, 0.1])\nweights = {\n    \"w1\": np.array([0.1, 0.2, 0.7]),\n    \"w2\": np.array([0.4, 0.9, 0.2]),\n    \"w3\": np.array([0.8, 0.1, 0.3]),\n    \"w4\": np.array([0.5, 0.5, 0.5]),\n}\ndists = {k: round(float(np.linalg.norm(x - v)), 4) for k, v in weights.items()}\nbmu = min(dists, key=dists.get)\nprint(\"Distances:\", dists)\nprint(\"Best Matching Unit (BMU):\", bmu)", "type": "code"}, {"id": 54, "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Highlights", "content": "- Foundations of Reinforcement Learning (RL)\n- Value-Based Learning: Q-Learning Algorithm & Numerical Example 1\n- The Rise of Neural Networks in RL: Function Approximation & Deep Q-Networks (DQN)\n- Policy-Based Learning: Policy Gradient Methods & REINFORCE", "type": "note"}, {"id": 55, "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Core Components & MDP Formalization", "content": "- **RL Loop:** Agent interacts with Environment, observes State ($S_t$), takes Action ($A_t$), receives scalar Reward ($R_{t+1}$), transitions to $S_{t+1}$.\n- **Policy ($\\pi$):** Maps states to action probabilities: $\\pi(a \\mid s) = P(A_t = a \\mid S_t = s)$.\n- **Value Function:** $V(s)$ or $Q(s, a)$ predicts expected future reward. $V^\\pi(s) = \\mathbb{E}_\\pi[G_t \\mid S_t = s]$.\n- **Return ($G_t$):** Discounted cumulative future reward with $\\gamma \\in [0, 1]$ ($\\gamma=0$ myopic, $\\gamma \\approx 1$ far-sighted):\n  $$G_t = R_{t+1} + \\gamma R_{t+2} + \\gamma^2 R_{t+3} + \\dots = \\sum_{k=0}^\\infty \\gamma^k R_{t+k+1}$$\n- **Markov Decision Process (MDP):** Tuple $(S, A, P, R, \\gamma)$ where $S$ = finite states, $A$ = finite actions, $P(s' \\mid s, a)$ = transition probability, $R(s, a, s')$ = reward function, $\\gamma$ = discount factor.", "type": "note"}, {"id": 56, "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Exercises & Worked Examples", "content": "- **Maze Q-Table Game:** 4x4 grid (`SFFFFHFHFFFHHFFG`), actions `{1: Left, 2: Down, 3: Right, 4: Up}`, rewards: Goal (`G`) $+10$, Hole (`H`) $0$ (or $-1$), Floor (`F`) $1$.\n- **Robot Vacuum Demo (Two-Room House):** States `{Room A, Room B}`, actions `{Move to A, Move to B}`, reward $+100$ for entering Room B, $\\alpha = 0.1$, $\\gamma = 0.9$, initial Q-table of zeros.\n  - One step from Room A moving to Room B: $Q(A, \\text{Move to B}) \\leftarrow 0 + 0.1 \\times [100 + 0.9 \\times 0 - 0] = 10$.\n- **Bellman Expectation Example (Maze):** Square next to goal, $\\pi = 50\\%$ Right / $50\\%$ Left, $\\gamma = 0.9$. Right gives $1 + 0.9(0) = 1$; Left gives $0 + 0.9(0.5) = 0.45$. Result: $V^\\pi(s) = 0.5(1) + 0.5(0.45) = 0.725$.", "type": "note"}, {"id": 57, "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Q-Learning, Bellman Optimality & Function Approximation", "content": "- **Q-Learning Update Rule:**\n  $$Q(S_t, A_t) \\leftarrow Q(S_t, A_t) + \\alpha \\left[ R_{t+1} + \\gamma \\max_a Q(S_{t+1}, a) - Q(S_t, A_t) \\right]$$\n- **Bellman Optimality Equation:**\n  $$Q^*(s, a) = \\mathbb{E}\\left[ R_{t+1} + \\gamma \\max_{a'} Q^*(S_{t+1}, a') \\mid S_t = s, A_t = a \\right]$$\n- **Curse of Dimensionality:** Atari ($210 \\times 160 \\times 3$ pixels $\\rightarrow > 10^{178000}$ states) and continuous robotics joint angles make Q-tables infeasible.\n- **Function Approximation & DQN:** $Q(s, a) \\approx Q(s, a; \\theta)$ using neural networks.\n- **Policy-Based Learning:** Directly learns $\\pi(a \\mid s; \\theta)$; handles stochastic policies and continuous action spaces naturally.", "type": "note"}, {"id": 58, "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Summary", "content": "Covered RL foundations, MDPs, value-based learning (Q-learning and numerical robot vacuum example), neural network function approximation (DQN), and policy-based learning / policy gradients.", "type": "note"}, {"id": 59, "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Summary (Python Code)", "content": "# Verify the Robot Vacuum single-step Q-learning update & Bellman Expectation example\nalpha, gamma = 0.1, 0.9\nq_old, reward, max_next_q = 0.0, 100.0, 0.0\nq_new = q_old + alpha * (reward + gamma * max_next_q - q_old)\nprint('Updated Q(Room A, Move to B):', q_new)\n\nv_right = 1.0 + 0.9 * 0.0\nv_left = 0.0 + 0.9 * 0.5\nprint('Bellman Expectation V(s):', 0.5 * v_right + 0.5 * v_left)", "type": "code"}, {"id": 60, "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Highlights", "content": "- What is Ensemble Learning? (*The Wisdom of the Crowd*)\n- Bias-Variance Tradeoff (Bias, Variance, Irreducible Error)\n- Key Strategies: Bagging, Boosting, and Stacking\n- Deep Dive: Decision Trees & Random Forests (Student Performance dataset)\n- Hyperparameters, Out-of-Bag (OOB) Error, Feature Importance, Advantages & Disadvantages", "type": "note"}, {"id": 61, "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Core Ensemble Strategies", "content": "- **Bagging (Bootstrap Aggregating):** Trains multiple independent weak learners (low bias, high variance) in parallel on bootstrapped subsets to reduce **variance**:\n  - Regression: $F(x) = \\frac{1}{M}\\sum_{m=1}^M f_m(x)$\n  - Classification (voting): $\\hat{y} = \\arg\\max_{c \\in C} \\sum_{m=1}^M \\mathbb{I}(f_m(x) = c)$\n- **Boosting:** Trains weak learners (high bias, low variance) sequentially; each new model focuses on correcting prior errors/misclassified points to reduce **bias** (e.g., AdaBoost, Gradient Boosting, XGBoost).\n- **Stacking (Stacked Generalization):** Trains multiple (often heterogeneous) base models and combines them with a meta-model.", "type": "note"}, {"id": 62, "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Decision Trees, Random Forests & Dataset", "content": "- **Student Performance Dataset (UCI):** 649 instances, 30 features (demographic, social, school-related); target is final grade `G3`.\n- **Random Forest:** Extends bagging for decision trees by considering only a **random subset of features** at each split, decorrelating trees.\n- **Advantages:** High out-of-the-box accuracy, robust to overfitting, captures non-linearities, no feature scaling needed, built-in OOB validation, provides feature importance.", "type": "note"}, {"id": 63, "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Summary", "content": "Covered ensemble learning, bias-variance tradeoff, bagging/boosting/stacking, decision trees, Random Forests, OOB error, feature importance, and AdaBoost vs. Gradient Boosting.", "type": "note"}, {"id": 64, "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Summary (Python Code)", "content": "# Reference snippet: RandomForestClassifier with OOB score\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(n_samples=200, n_features=10, random_state=42)\nrf = RandomForestClassifier(n_estimators=100, oob_score=True, random_state=42)\nrf.fit(X, y)\nprint('OOB Score:', round(rf.oob_score_, 4))", "type": "code"}, {"id": 65, "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "Highlights", "content": "- Gradient Boosting Machines (GBM): Additive modeling, pseudo-residuals, regularization\n- The XGBoost Revolution: Regularized objective, second-order Taylor approximation (Hessian), sparsity-awareness, parallelization\n- System Optimizations, Hyperparameters, Early Stopping, and Feature Importance (`Gain`, `Cover`, `Weight`)", "type": "note"}, {"id": 66, "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "GBM & Worked Housing Prices Example", "content": "- **Additive Prediction:** $F_m(x) = F_{m-1}(x) + h_m(x)$.\n- **Pseudo-Residuals:** $r_{im} = -\\left[\\frac{\\partial L(y_i, F(x_i))}{\\partial F(x_i)}\\right]_{F=F_{m-1}}$. For MSE $L = \\frac{1}{2}(y - \\hat{y})^2$, this is simply $(y - \\hat{y})$.\n- **Initial Prediction:** $F_0(x) = \\arg\\min_\\gamma \\sum_{i=1}^N L(y_i, \\gamma)$.\n- **House Prices Example:** True prices `[150k, 200k, 270k, 300k]` $\\rightarrow F_0 = 230k$; pseudo-residuals `r1 = [-80k, -30k, +40k, +70k]`.\n- **Update:** $\\text{New\\_Prediction} = \\text{Old\\_Prediction} + (\\text{learning\\_rate} \\times \\text{Error\\_Tree\\_Prediction})$.", "type": "note"}, {"id": 67, "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "XGBoost Mathematics & System Optimizations", "content": "- **Regularized Objective Function:**\n  $$\\text{Obj}^{(t)} = \\sum_{i=1}^n L(y_i, \\hat{y}_i^{(t-1)} + f_t(x_i)) + \\Omega(f_t), \\quad \\Omega(f) = \\gamma T + \\frac{1}{2}\\lambda \\sum_{j=1}^T w_j^2$$\n- **Second-Order Taylor Approximation:**\n  $$\\tilde{L}^{(t)} = \\sum_{i=1}^n \\left[ g_i f_t(x_i) + \\frac{1}{2} h_i f_t(x_i)^2 \\right] + \\Omega(f_t)$$\n  where $g = \\frac{\\partial L(y, \\hat{y})}{\\partial \\hat{y}}$ (gradient) and $h = \\frac{\\partial^2 L(y, \\hat{y})}{\\partial \\hat{y}^2}$ (Hessian).\n- **Sparsity-Aware Split Finding:** Learns optimal default direction for missing/`NaN` values.\n- **System Optimizations:** Parallelized split finding across features, cache-awareness, out-of-core block computation.\n- **Key Hyperparameters:** `n_estimators`, `eta` (`0.01–0.3`), `max_depth` (`3–10`), `subsample` (`0.5–1.0`), `gamma`, `lambda` (L2), `alpha` (L1), plus `early_stopping_rounds`.", "type": "note"}, {"id": 68, "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "Summary", "content": "GBM sequentially fits weak learners to pseudo-residuals; XGBoost adds native regularization, second-order Hessian optimization, sparsity-awareness, and system-level speed/scale enhancements.", "type": "note"}, {"id": 69, "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "Summary (Python Code)", "content": "# Verify housing prices pseudo-residuals from Gradient Boosting and XGBoost.pptx\nimport numpy as np\n\ny_true = np.array([150, 200, 270, 300])\nf0 = np.mean(y_true)\nr1 = y_true - f0\nprint(f'F0 = {f0}k, Pseudo-residuals r1 = {r1}')", "type": "code"}, {"id": 70, "deck_num": 14, "deck": "Gradient Descent Learning (`Gradient Descent learning.pptx`)", "section": "Highlights", "content": "- Loss functions & SSE (Sum of Squared Errors) surface\n- Gradient Descent algorithm, steps, and stopping criteria\n- Single-variable and two-variable optimization worked example (Bill vs. Tip)\n- Types of Gradient Descent: Batch, Stochastic, and effect of a large learning rate", "type": "note"}, {"id": 71, "deck_num": 14, "deck": "Gradient Descent Learning (`Gradient Descent learning.pptx`)", "section": "Worked Example: Bill ($) vs. Tip ($)", "content": "- Observations: `(220, 20)`, `(90, 7.5)`, `(150, 12.5)`.\n- Loss (SSE): $\\ell(y', y) = \\sum_{i=1}^n (y_i - (b_0 + b_1 x_i))^2$.\n- Fixing $b_1 = 0.09$, derivative w.r.t. $b_0$:\n  $$\\frac{\\partial}{\\partial b_0} = -2\\big(20 - (b_0 + 0.09 \\times 220)\\big) - 2\\big(7.5 - (b_0 + 0.09 \\times 90)\\big) - 2\\big(12.5 - (b_0 + 0.09 \\times 150)\\big)$$\n- Starting at $b_0 = -2$, learning rate $\\alpha = 0.1$:\n  - Slope $= -9.2 \\rightarrow \\text{step size} = -0.92 \\rightarrow b_0^{\\text{new}} = -2 - (-0.92) = -1.08$.\n  - At $b_0 = -1.08$, slope $= -3.68 \\rightarrow \\text{step size} = -0.368 \\rightarrow b_0^{\\text{new}} = -1.08 - (-0.368) = -0.712$.\n- **Stopping Criteria:** (1) Slope close to zero (in practice step size $\\le 0.001$), or (2) maximum number of steps reached (e.g., $\\ge 1000$).", "type": "note"}, {"id": 72, "deck_num": 14, "deck": "Gradient Descent Learning (`Gradient Descent learning.pptx`)", "section": "Summary", "content": "Covered loss functions, SSE surface, single- and two-variable gradient descent derivations, step-by-step updates, stopping criteria, and Batch vs. Stochastic Gradient Descent.", "type": "note"}, {"id": 73, "deck_num": 14, "deck": "Gradient Descent Learning (`Gradient Descent learning.pptx`)", "section": "Summary (Python Code)", "content": "# Verify the Bill vs. Tip Gradient Descent steps (b1 fixed at 0.09, alpha=0.1)\nbills = [220, 90, 150]\ntips = [20.0, 7.5, 12.5]\nb0, b1, alpha = -2.0, 0.09, 0.1\n\nfor step in range(1, 4):\n    slope = sum(-2.0 * (y - (b0 + b1 * x)) for x, y in zip(bills, tips))\n    step_size = slope * alpha\n    b0_new = b0 - step_size\n    print(f'Step {step}: b0={b0:.3f}, slope={slope:.3f}, step_size={step_size:.3f} -> new b0={b0_new:.3f}')\n    b0 = b0_new", "type": "code"}, {"id": 74, "deck_num": 15, "deck": "Hierarchical Clustering (`Hierarchical Clustering.pptx`)", "section": "Highlights", "content": "- Foundational concepts: Agglomerative (bottom-up) vs. Divisive (top-down)\n- Distance metrics: Euclidean ($L_2$), Manhattan ($L_1$), Cosine Similarity\n- Linkage criteria: Single (MIN), Complete (MAX), Average, Ward's\n- Dendrogram interpretation & cutting to form $k$ clusters\n- Cluster evaluation: Silhouette Score ($[-1, 1]$, higher is better) & Davies-Bouldin Index ($[0, \\infty)$, lower is better)\n- Feature scaling with `StandardScaler` before distance-based clustering", "type": "note"}, {"id": 75, "deck_num": 15, "deck": "Hierarchical Clustering (`Hierarchical Clustering.pptx`)", "section": "Step-by-Step Agglomerative Example (5 Points: P0–P4)", "content": "- Proximity matrix merges closest pairs iteratively: (P1, P4) at distance `7.21`, then P2 with `{P1, P4}` at `7.62`, then P3 at `7.81`.\n- **Research Example cited:** Liu, L., Wang, S., Tong, Z., & Cai, Z. *Clustering-Based Class Hierarchy Modeling for Semantic Segmentation Using Remotely Sensed Imagery* (`mdpi.com/2227-7390/13/3/331`).", "type": "note"}, {"id": 76, "deck_num": 15, "deck": "Hierarchical Clustering (`Hierarchical Clustering.pptx`)", "section": "Summary", "content": "Hierarchical clustering builds a nested tree (dendrogram). Choose distance metric and linkage criterion (Ward's is a strong default), standardize features first, cut the dendrogram where vertical gaps are largest, and evaluate cluster quality.", "type": "note"}, {"id": 77, "deck_num": 15, "deck": "Hierarchical Clustering (`Hierarchical Clustering.pptx`)", "section": "Summary (Python Code)", "content": "# Reference snippet: SciPy/Sklearn agglomerative clustering\nimport numpy as np\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.cluster import AgglomerativeClustering\n\npts = np.array([[4, 5], [10, 12], [3, 15], [16, 17], [14, 6]], dtype=float)\npts_scaled = StandardScaler().fit_transform(pts)\nlabels = AgglomerativeClustering(n_clusters=2, linkage='ward').fit_predict(pts_scaled)\nprint('Cluster labels (Ward):', labels)", "type": "code"}, {"id": 78, "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Highlights", "content": "- Linear Regression ($Y = \\beta_0 + \\beta_1 X + \\epsilon$) & its limitations\n- Polynomial Regression ($Y = \\beta_0 + \\beta_1 X + \\beta_2 X^2 + \\dots + \\beta_n X^n + \\epsilon$): linear in parameters $\\beta$, fits non-linear curves (Degree 1 underfit, Degree 2 good fit, Degree 6 overfit)\n- Ordinary Least Squares (OLS) transformation ($z_1 = x_1, z_2 = x_1^2$)\n- Regularization: **Ridge (L2)** vs. **Lasso (L1)**", "type": "note"}, {"id": 79, "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Cost Functions", "content": "- **OLS:** $J(\\beta) = \\text{RSS} = \\sum_{i=1}^n (y_i - \\mathbf{x}_i^T \\beta)^2$\n- **Ridge (L2):** $J(\\beta)_{\\text{Ridge}} = \\text{RSS} + \\alpha \\sum_{j=1}^p \\beta_j^2$ — shrinks coefficients toward zero without setting them exactly to zero; handles multicollinearity well.\n- **Lasso (L1):** $J(\\beta)_{\\text{Lasso}} = \\text{RSS} + \\alpha \\sum_{j=1}^p |\\beta_j|$ — can shrink coefficients to exactly zero, performing automatic feature selection for sparse, interpretable models.", "type": "note"}, {"id": 80, "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Summary", "content": "Covered linear and polynomial regression, overfitting vs. underfitting across polynomial degrees, and the bias-variance/feature-selection tradeoffs between Ridge (L2) and Lasso (L1) regularization.", "type": "note"}, {"id": 81, "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Summary (Python Code)", "content": "# Reference snippet: Polynomial features with Ridge and Lasso\nimport numpy as np\nfrom sklearn.preprocessing import PolynomialFeatures\nfrom sklearn.linear_model import Ridge, Lasso\n\nrng = np.random.default_rng(42)\nX = np.linspace(-3, 3, 40).reshape(-1, 1)\ny = 1.0 + 0.5 * X[:, 0] + 2.0 * (X[:, 0] ** 2) + rng.normal(0, 0.5, 40)\nX_poly = PolynomialFeatures(degree=3, include_bias=False).fit_transform(X)\n\nridge = Ridge(alpha=1.0).fit(X_poly, y)\nlasso = Lasso(alpha=0.2, max_iter=5000).fit(X_poly, y)\nprint('Ridge coefs:', np.round(ridge.coef_, 3))\nprint('Lasso coefs:', np.round(lasso.coef_, 3))", "type": "code"}, {"id": 82, "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Highlights", "content": "- Feedforward review vs. Recurrent Neural Networks (Elman 1990)\n- Sequence mapping types: one-to-one, one-to-many (image captioning), many-to-one (sentiment analysis), many-to-many (machine translation, video frame classification, speech recognition)\n- Hidden state recurrence, shared weights across time, BPTT, Short Memory Problem / Long-Distance Dependencies\n- **LSTM Architecture:** Cell state highway + Forget ($f_t$), Input ($i_t$), and Output ($o_t$) gates", "type": "note"}, {"id": 83, "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Core Equations & Worked Numerical Example", "content": "- **RNN Hidden State & Output:**\n  $$h_t = \\tanh(W_{hh} h_{t-1} + W_{xh} x_t), \\quad y_t = W_{hy} h_t$$\n- **Worked Step ($t=1$):** Given $W_{hx} = 0.82$, $W_{hh} = 0.7$, $W_{hy} = 1.2$, $x_1 = 1.0$, $h_0 = 0$:\n  - $h_{\\text{raw}} = (0.82 \\times 1.0) + (0.7 \\times 0) = 0.82$\n  - $h_1 = \\tanh(0.82) \\approx 0.675$\n  - $y_1 = 1.2 \\times 0.675 \\approx 0.810$\n- **LSTM Cell State Update:** $C_t = f_t \\cdot C_{t-1} + i_t \\cdot \\tilde{C}_t$", "type": "note"}, {"id": 84, "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Summary", "content": "Covered RNN architecture and sequence mappings, BPTT training lifecycle, short-memory / long-distance dependency challenges, and LSTM cell state with forget, input, and output gates.", "type": "note"}, {"id": 85, "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Summary (Python Code)", "content": "# Verify the RNN t=1 numerical example from Recurrent Neural Networks.pptx\nimport math\n\nw_hx, w_hh, w_hy = 0.82, 0.7, 1.2\nx1, h0 = 1.0, 0.0\nh_raw = (w_hx * x1) + (w_hh * h0)\nh1 = math.tanh(h_raw)\ny1 = w_hy * h1\nprint(f'h_raw={h_raw:.3f}, h1={h1:.3f}, y1={y1:.3f}')", "type": "code"}, {"id": 86, "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Highlights & Overview", "content": "**Instructor:** Dr. Giovanni Quattrone, Middlesex University", "type": "note"}, {"id": 87, "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Highlights", "content": "- Descriptive Statistics: Mean, Median, Variance, Standard Deviation, Correlation\n- Pearson Correlation ($r \\in [-1, 1]$)\n- Statistical Inference: Population vs. Sample, Confidence Intervals ($[\\bar{x} - \\delta, \\bar{x} + \\delta]$)\n- Hypothesis Testing: $H_0$ vs. $H_1$, Student's t-test (equal & unequal variances), p-value & significance level $\\alpha$ (`0.001`, `0.01`, `0.05`)\n- Probability: Marginal, Joint, Conditional, and Bayes' Theorem", "type": "note"}, {"id": 88, "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Key Formulas", "content": "- **Pearson Correlation:**\n  $$r = \\frac{\\sum_{i=1}^n (x_i - \\bar{x})(y_i - \\bar{y})}{\\sqrt{\\sum_{i=1}^n (x_i - \\bar{x})^2 \\sum_{i=1}^n (y_i - \\bar{y})^2}}$$\n- **Two-Sample Student's t-test (equal variances, $df = n_1 + n_2 - 2$):**\n  $$t = \\frac{\\bar{X}_1 - \\bar{X}_2}{\\sqrt{\\frac{(n_1-1)s_1^2 + (n_2-1)s_2^2}{n_1+n_2-2}\\left(\\frac{1}{n_1} + \\frac{1}{n_2}\\right)}}$$\n- **Unequal variances t-test:** $t = \\frac{\\bar{X}_1 - \\bar{X}_2}{\\sqrt{\\frac{s_1^2}{n_1} + \\frac{s_2^2}{n_2}}}$\n- **Conditional Probability:** $P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} \\implies P(A \\cap B) = P(A \\mid B) P(B)$\n- **Bayes' Theorem:** $P(A \\mid B) = \\frac{P(B \\mid A) P(A)}{P(B)}$", "type": "note"}, {"id": 89, "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Summary", "content": "Covered descriptive statistics, Pearson correlation, statistical inference and confidence intervals, hypothesis testing (t-tests and p-values), marginal/joint/conditional probability, and Bayes' theorem.", "type": "note"}, {"id": 90, "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Summary (Python Code)", "content": "# Reference snippet: Pearson correlation & Bayes' theorem calculation\nimport numpy as np\nfrom scipy.stats import pearsonr\n\nheight = np.array([190, 168, 175, 188, 175, 151, 160])\nweight = np.array([82, 61, 68, 91, 85, 59, 65])\nr, p_val = pearsonr(height, weight)\nprint(f'Pearson r = {r:.4f}, p-value = {p_val:.4f}')", "type": "code"}, {"id": 91, "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Highlights", "content": "- Core Concepts: Decision boundaries, hyperplanes, maximal margin classifier, support vectors\n- Soft-Margin SVM: Allowing misclassifications/slack variables ($\\xi_i$) for bias-variance tradeoff\n- Non-linear classification: Higher-dimensional mapping & the Kernel Trick\n- Common kernels, SVR, multi-class SVM, feature scaling, hyperparameters, and model evaluation", "type": "note"}, {"id": 92, "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation", "content": "- **Hyperplane in $m$ dimensions:** $\\beta_0 + \\beta_1 x_1 + \\dots + \\beta_m x_m = 0$ (with $\\sum_{j=1}^m \\beta_j = 1$ as noted on slide; separating property: $y_i(\\beta_0 + x_i^T \\beta) > 0$).\n- **Margin Width:** $\\text{Width} = \\frac{2}{\\|\\beta\\|}$.\n- **Hard-Margin SVM:** $\\min_{\\beta, \\beta_0} \\frac{1}{2}\\|\\beta\\|^2$ subject to $y_i(\\beta_0 + x_i^T \\beta) \\ge 1$ for all $i$.\n- **Soft-Margin SVM:** $\\min_{\\beta, \\beta_0, \\xi} \\frac{1}{2}\\|\\beta\\|^2 + C \\sum_i \\xi_i$ subject to $y_i(\\beta_0 + x_i^T \\beta) \\ge 1 - \\xi_i, \\; \\xi_i \\ge 0$:\n  - $\\xi_i = 0$: correct side of margin; $0 < \\xi_i < 1$: violated margin; $\\xi_i > 1$: wrong side of hyperplane.\n- **Common Kernel Functions:**\n  - **Linear:** $K(x, z) = x^T z$\n  - **Polynomial:** $K(x, z) = (\\gamma x^T z + r)^d$\n  - **RBF / Gaussian:** $K(x, z) = \\exp(-\\gamma \\|x - z\\|^2)$\n  - **Sigmoid:** $K(x, z) = \\tanh(\\gamma x^T z + r)$", "type": "note"}, {"id": 93, "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Summary", "content": "Covered decision boundaries, hyperplanes, hard-margin vs. soft-margin SVM, slack variables, kernel trick and common kernels, SVR, feature scaling, and hyperparameters.", "type": "note"}, {"id": 94, "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Summary (Python Code)", "content": "# Reference snippet: RBF SVM classification with StandardScaler\nfrom sklearn.datasets import make_circles\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = make_circles(n_samples=200, noise=0.1, factor=0.4, random_state=42)\nclf = make_pipeline(StandardScaler(), SVC(kernel='rbf', C=1.0, gamma='scale'))\nclf.fit(X, y)\nprint('Training accuracy (RBF SVM):', round(clf.score(X, y), 4))", "type": "code"}];
+const VOCAB = [{"term": "Q-table", "definition": "Lookup table where rows = States ($S$), columns = Actions ($A$), and cells = expected future reward $Q(s, a)$.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Q-Table & Curse of Dimensionality"}, {"term": "Limitation", "definition": "Curse of dimensionality in high-dimensional environments (e.g., Atari 2600 screen resolution $210 \\times 160$ pixels, 128 colors $\\rightarrow 128^{33,600} \\approx 10^{70,000}$ states).", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Q-Table & Curse of Dimensionality"}, {"term": "Lack of Generalization", "definition": "Moving a ball by 1 pixel—e.g., from $(10, 10)$ to $(10, 11)$—looks like a completely new unseen state in a Q-table.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Q-Table & Curse of Dimensionality"}, {"term": "Data Inefficiency", "definition": "Visiting every state multiple times to converge is intractable.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Q-Table & Curse of Dimensionality"}, {"term": "Track", "definition": "10 meters long.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Exercise: The Runner"}, {"term": "State ($s$)", "definition": "Continuous position in $[0.0, 10.0]$ (e.g., $2.45\\text{m}$ or $9.12\\text{m}$).", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Exercise: The Runner"}, {"term": "Goal", "definition": "Reach finish line at $10.0\\text{m}$.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Exercise: The Runner"}, {"term": "Reward", "definition": "$+100$ at goal, $0$ elsewhere.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Exercise: The Runner"}, {"term": "Actions", "definition": "Move Left, Move Right, or Forward.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Exercise: The Runner"}, {"term": "Research Example cited", "definition": "Wang, Y., Wang, L., & Dong, X. (2021). *An intelligent TCP congestion control method based on deep Q network.* Future Internet, 13(10), 261.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "From Tabular to Approximate RL & DQN"}, {"term": "Exercise: High Correlation (Visual GridWorld)", "definition": "Multi-dimensional pixel matrix where player is `0.5`, goal is `1`, actions are `0: 'Up'`, `1: 'Down'`, `2: 'Left'`, `3: 'Right'`. Consecutive states $t$ and $t+1$ can have very high correlation (e.g., 99.0% difference map showing mostly unchanged pixels), causing unstable online training.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "From Tabular to Approximate RL & DQN"}, {"term": "Experience Replay", "definition": "Store $(s_t, a_t, r_t, s_{t+1})$ transitions in a replay buffer and sample random mini-batches to break temporal correlations and improve data efficiency.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "DQN Stability & Improvements"}, {"term": "Double DQN", "definition": "Mitigates Q-value overestimation: $y^{DDQN} = r_t + \\gamma Q\\left(s_{t+1}, \\arg\\max_{a'} Q(s_{t+1}, a'; \\theta); \\theta^-\\right)$.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "DQN Stability & Improvements"}, {"term": "Dueling Network Architectures", "definition": "Separates state value and action advantage: $Q(s, a) = V(s; \\theta_V) + A(s, a; \\theta_A)$.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "DQN Stability & Improvements"}, {"term": "Prioritized Experience Replay (PER)", "definition": "Samples transitions with probability proportional to $|\\text{TD\\_error}|$.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "DQN Stability & Improvements"}, {"term": "Noisy Networks", "definition": "Adds learnable noise to weights for exploration.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "DQN Stability & Improvements"}, {"term": "Policy Objective", "definition": "$J(\\theta) = \\mathbb{E}_{\\tau \\sim \\pi_\\theta}[R(\\tau)]$.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "Policy Gradient & REINFORCE"}, {"term": "Core RL Loop", "definition": "Agent, Environment, State ($s$), Action ($a$), Reward ($r$), Policy (e.g., Q-Learning, PPO, SAC).", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "RL Components & Real-World AI Agent Examples"}, {"term": "AlphaGo (DeepMind)", "definition": "$19 \\times 19$ Go board, stone positions as state, valid intersections as actions, $+1$ win / $-1$ loss reward (Silver et al., *Nature*, 2016).", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "RL Components & Real-World AI Agent Examples"}, {"term": "OpenAI Five (Dota 2) & AlphaStar (StarCraft II)", "definition": "Coordinated multi-agent/real-time strategy with high action rates and objective-based rewards.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "RL Components & Real-World AI Agent Examples"}, {"term": "Robotic Arm Manipulation", "definition": "Continuous joint torques/voltages, proximity/grasping rewards vs. collision/knock-over penalties.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "RL Components & Real-World AI Agent Examples"}, {"term": "Data Center Cooling (Google)", "definition": "Sensor state (server temps, power, ambient temp), cooling controls (pump speeds, valves), maximizing cooling-to-power efficiency within safe temperature limits.", "deck_num": 1, "deck": "Advanced Reinforcement Learning Architectures (`Advanced Reinforcement Learning Architectures.pptx`)", "section": "RL Components & Real-World AI Agent Examples"}, {"term": "Algorithm", "definition": "Finite, step-by-step sequence of well-defined instructions to solve a problem or compute a function.", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Algorithms & Algorithmic Complexity"}, {"term": "Machine Learning Algorithm", "definition": "Statistical procedure learning patterns directly from data rather than hard-coded rules (e.g., supervised regression/classification, unsupervised clustering/dimensionality reduction, deep learning, ANN, ELM).", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Algorithms & Algorithmic Complexity"}, {"term": "Algorithmic Complexity", "definition": "Classifies how execution time or memory grows with input size $n$ (Big-$O$, $\\Omega$, $\\Theta$, little-$o$, little-$\\omega$).", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Algorithms & Algorithmic Complexity"}, {"term": "Importance", "definition": "Captures underlying patterns to boost accuracy and creates interpretable domain features (e.g., `debt_to_income_ratio`).", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Feature Engineering, Extraction & Selection"}, {"term": "Feature Extraction", "definition": "Transforming raw data into informative, non-redundant features while reducing dimensionality (e.g., edges/textures in images, TF-IDF/embeddings in NLP).", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Feature Engineering, Extraction & Selection"}, {"term": "Text Exercise (TF-IDF)", "definition": "Given 5 restaurant/food reviews (*'The pizza was great, and the service was good.'*, *'The service was very slow, but the food was great.'*, *'I loved the sushi, the best sushi I have ever had.'*, *'The pizza was just okay, not great.'*, *'Good food, good service, great experience overall.'*), extract TF-IDF features using `TfidfVectorizer` from `sklearn.feature_extraction.text`.", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Feature Engineering, Extraction & Selection"}, {"term": "TF-IDF Formulas", "definition": "$\\text{TF-IDF} = \\text{TF} \\times \\text{IDF}$, with $\\text{tf}(t, d) = \\frac{f_{t,d}}{\\sum_{t'} f_{t',d}}$ and $\\text{idf}(t, D) = \\log_{10}\\frac{N}{n_t}$.", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Feature Engineering, Extraction & Selection"}, {"term": "Domain Features", "definition": "Temporal (from timestamps such as `01/09/2025 10:34`), Cyclical, Event-Based, Relational, and Geospatial (e.g., `country_name`, `city_name`, `specific_location`, `latitude`, `longitude`, `category`).", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Domain-Specific Features & Transformations"}, {"term": "Log Transform", "definition": "$y = \\log(x)$ — compresses right-skewed distributions.", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Domain-Specific Features & Transformations"}, {"term": "Feature Selection & Dimensionality Reduction", "definition": "Filter methods (e.g., inspecting a Feature Correlation Matrix to spot highly correlated features like `Monthly_Income` and `Annual_Income` with correlation $1.00$, or `Credit_Card_Balance` and `Credit_Limit` at $0.82$) and Principal Component Analysis (PCA).", "deck_num": 2, "deck": "Algorithms & Feature Engineering (`Algorithms Feature Engineering.pptx`)", "section": "Domain-Specific Features & Transformations"}, {"term": "ML Paradigms & Tasks", "definition": "Supervised Learning (Classification, Regression — Logistic Regression, ANN, Random Forest), Unsupervised Learning (Clustering — K-means, K-medoids, STING; Association Rules — Apriori).", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "ML Overview & Biological vs. Artificial Neuron"}, {"term": "Biological Neuron", "definition": "Dendrites receive signals, cell body/nucleus processes them, axon transmits signal across synapse.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "ML Overview & Biological vs. Artificial Neuron"}, {"term": "Perceptron", "definition": "Computes weighted sum $z = b + \\sum_{i=1}^m w_i x_i$ (or $b_0 + b_1 x_1 + \\dots + b_m x_m$) and applies activation function $Y' = f(z)$. Limited to linearly separable problems as a single linear classifier.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "ML Overview & Biological vs. Artificial Neuron"}, {"term": "Step Function", "definition": "Outputs $\\{0, 1\\}$ based on threshold $\\theta$ (e.g., if $\\sum x_i = 14$ and $\\theta = 42$, output is $0$).", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Activation Functions"}, {"term": "Sigmoid", "definition": "$\\sigma(x) = \\frac{1}{1 + e^{-x}}$, squashes output to $(0, 1)$, non-linear and differentiable (useful for probabilities).", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Activation Functions"}, {"term": "Tanh", "definition": "$\\tanh(x)$, zero-centered non-linear activation.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Activation Functions"}, {"term": "ReLU (Rectified Linear Unit)", "definition": "$f(x) = \\max(0, x)$, range $[0, \\infty)$ (slide notes range notation $(0, \\infty)$), widely used in modern ANNs.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Activation Functions"}, {"term": "Linear", "definition": "$f(x) = x$.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Activation Functions"}, {"term": "Weight Update Rule", "definition": "$w_i^{\\text{new}} = w_i^{\\text{old}} + \\alpha \\cdot e \\cdot x_i$, where $\\alpha$ is learning rate (usually $< 0.5$) and $e = \\text{target} - \\text{output}$.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Perceptron Training (Hebbian / Error-Correction Rule) & Worked Example"}, {"term": "Dataset in Slides", "definition": "`(1, 2) -> 1`, `(2, 4) -> 1`, `(-5, 2) -> 0`, `(-4, -1) -> 0`, with $\\alpha = 0.3$ and step threshold $\\theta = 0$.", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Perceptron Training (Hebbian / Error-Correction Rule) & Worked Example"}, {"term": "Resulting Model in Slides", "definition": "$Y' = x_1 - 0.1 x_2$ (100% training accuracy on the sample; tested on `(-2, 3) -> 0`, `(1, -1) -> 1`).", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "Perceptron Training (Hebbian / Error-Correction Rule) & Worked Example"}, {"term": "Topologies", "definition": "Fully connected, feed-forward, recurrent networks, and Multi-Layer Perceptrons (MLP).", "deck_num": 3, "deck": "Artificial Neural Network (`Artificial Neural Network.pptx`)", "section": "MLP Topologies & Backpropagation Steps"}, {"term": "Foundations of Attention Model", "definition": "Why a new architecture was needed, magic of self-attention, Encoder-Decoder model.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Highlights"}, {"term": "Transformer Architectures", "definition": "BERT, GPT, T5, and choosing the right architecture for the task.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Highlights"}, {"term": "Pretraining and Fine-tuning", "definition": "Learning from large text corpora and adapting to downstream tasks.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Highlights"}, {"term": "Analogy", "definition": "At a crowded party, you focus on a friend's conversation but shift attention immediately if someone calls your name.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Self-Attention, Q/K/V, and Scaled Dot-Product Attention"}, {"term": "Example", "definition": "*\"The animal didn't cross the street because it was too tired\"* — linking *\"it\"* to *\"animal\"*.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Self-Attention, Q/K/V, and Scaled Dot-Product Attention"}, {"term": "Query ($Q$), Key ($K$), Value ($V$)", "definition": "Created via linear projections ($W_Q, W_K, W_V$) of input embeddings.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Self-Attention, Q/K/V, and Scaled Dot-Product Attention"}, {"term": "Process", "definition": "Dot-product score ($Q \\cdot K$), scale by $\\frac{1}{\\sqrt{d_k}}$ to stabilize gradients, apply softmax for attention weights, compute weighted sum of $V$.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Self-Attention, Q/K/V, and Scaled Dot-Product Attention"}, {"term": "Multi-Head Attention", "definition": "Runs multiple scaled dot-product attention heads in parallel with distinct projections so different heads capture diverse syntactic/semantic relationships.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Positional Encoding & Multi-Head Attention"}, {"term": "Encoder-only (e.g., BERT)", "definition": "Bidirectional self-attention; strong for NLU tasks (sentiment analysis, QA, NER, text classification).", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Transformer Taxonomy & Fine-Tuning"}, {"term": "Decoder-only (e.g., GPT)", "definition": "Causal/masked left-to-right attention ($j \\le i$); strong for NLG tasks (language modeling, text/code generation, chatbots, generative summarization).", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Transformer Taxonomy & Fine-Tuning"}, {"term": "Encoder-Decoder (e.g., T5, BART)", "definition": "Sequence-to-sequence transformations (machine translation, abstractive summarization, image captioning with ViT + Decoder).", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Transformer Taxonomy & Fine-Tuning"}, {"term": "Fine-Tuning", "definition": "Pick a pretrained model, attach a task-specific head (e.g., dense + softmax for classification, start/end span heads for QA), and train on task-labeled data.", "deck_num": 4, "deck": "Attention-Based Models (`Attention-Based Models.pptx`)", "section": "Transformer Taxonomy & Fine-Tuning"}, {"term": "Trend", "definition": "Long-term upward, downward, or stable movement.", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Seasonality", "definition": "Recurring patterns at regular/fixed intervals (daily, weekly, monthly, yearly).", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Cyclic Patterns", "definition": "Irregular fluctuations.", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Noise", "definition": "Random variations without pattern.", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Seasonal Decomposition", "definition": "Decomposes a time series (e.g., 200-sample sales data) into Trend, Seasonality, and Residuals.", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Autocorrelation Function (ACF)", "definition": "Measures correlation between a series and lagged versions of itself; regular peaks indicate seasonality, while series with no trend/seasonality decay rapidly within confidence bounds.", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Autoregressive Neural Networks (AR-NN) & NeuralProphet", "definition": "Use neural networks / past observations to forecast future values in time series (stocks, weather, speech).", "deck_num": 5, "deck": "Autoregression using ANN (`Autoregression using ANN.pptx`)", "section": "Core Concepts & Formulas"}, {"term": "Visual Cortex (Hubel & Wiesel, 1959)", "definition": "Early layers detect simple features (edges, corners, colors); deeper layers detect complex patterns (eyes, textures, shapes).", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers"}, {"term": "Convolution Layer", "definition": "Slides a learnable filter/kernel over input patches, computing element-wise products and sums to produce a 2D feature/activation map.", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers"}, {"term": "Stride & Padding", "definition": "Stride is filter step size (1 or 2); padding adds border values (often zeros) around input. Output dimension formula shown in slides:", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers"}, {"term": "Activation Layer", "definition": "Introduces non-linearity element-wise, commonly ReLU: $f(x) = \\max(0, x)$.", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers"}, {"term": "Pooling Layer", "definition": "Downsamples spatial dimensions (e.g., $2\\times 2$ max pooling or average pooling) to reduce parameters, denoise, and encourage generalized features.", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers"}, {"term": "Fully Connected (FC) Layer", "definition": "Flattens high-level feature maps into a 1D vector for final classification (typically with Softmax).", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Biological Inspiration & Core Layers"}, {"term": "Training Loop", "definition": "Initialize weights $\\rightarrow$ Forward pass $\\rightarrow$ Compute loss $\\rightarrow$ Backpropagation $\\rightarrow$ Update weights (e.g., SGD with momentum, Adam) $\\rightarrow$ Repeat across epochs.", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Training & Landmark Architectures"}, {"term": "AlexNet (2012)", "definition": "ILSVRC breakthrough for 1,000-class image classification; used ReLU, Dropout, and GPUs (Krizhevsky et al.).", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Training & Landmark Architectures"}, {"term": "VGGNet / VGG16 (2014)", "definition": "Deep architecture using stacked $3\\times 3$ convolutions (two $3\\times 3$ convs have a $5\\times 5$ receptive field with more non-linearity and fewer parameters; Simonyan & Zisserman).", "deck_num": 6, "deck": "Convolutional Neural Network (`CNN.pptx`)", "section": "Training & Landmark Architectures"}, {"term": "Part I — Data Understanding", "definition": "Importance of a first look, data collection & initial assessment (structured, unstructured, semi-structured), and Exploratory Data Analysis (EDA).", "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Highlights"}, {"term": "Part II — Data Cleaning", "definition": "Common data quality issues, strategies for missing data (imputation), duplicates, structural errors/inconsistencies, and outlier detection/management.", "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Highlights"}, {"term": "Data Types", "definition": "Structured (tables, SQL), Unstructured (audio, video, images, text, documents), Semi-structured (JSON, XML, emails, web pages).", "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Key Concepts & Outlier IQR Rule"}, {"term": "Data Cleaning", "definition": "Handling missing values via imputation, removing duplicates to prevent bias, fixing inconsistencies/structural errors, and detecting outliers via box plots or IQR:", "deck_num": 7, "deck": "Data Preparation - I (`Data Preparation -I (1).pptx`)", "section": "Key Concepts & Outlier IQR Rule"}, {"term": "Data Encoding", "definition": "Ordinal Encoding vs. One-Hot Encoding (pros, cons, when to use).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Highlights"}, {"term": "Feature Scaling", "definition": "Normalization (Min-Max Scaling) and Standardization (Z-score Scaling).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Highlights"}, {"term": "Outlier Handling", "definition": "Visual/statistical detection (box plots, scatter plots, IQR, Z-score) and capping / Winsorizing.", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Highlights"}, {"term": "Splitting Datasets", "definition": "Train/Test (e.g., 80/20), Train/Validation/Test (e.g., 70%/15%/15%), and K-Fold Cross-Validation.", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Highlights"}, {"term": "Evaluation Metrics", "definition": "Classification metrics (Accuracy, Precision, Recall, F1-Score, ROC-AUC) and Clustering metrics (Silhouette Coefficient, Davies-Bouldin Index).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Highlights"}, {"term": "Min-Max Normalization", "definition": "$X' = \\frac{X - X_{\\min}}{X_{\\max} - X_{\\min}}$ (scales typically to $[0, 1]$; useful for distance-based models like KNN and clustering).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Key Formulas & Metrics"}, {"term": "Z-Score Standardization", "definition": "$X' = \\frac{X - \\mu}{\\sigma}$ (mean $0$, variance $1$; useful for linear models, SVM, neural networks).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Key Formulas & Metrics"}, {"term": "Winsorizing (Capping)", "definition": "Replacing detected outliers with nearest acceptable lower/upper bound rather than dropping rows.", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Key Formulas & Metrics"}, {"term": "Silhouette Coefficient", "definition": "$\\frac{b - a}{\\max(a, b)}$ ($a$ = mean intra-cluster distance, $b$ = mean nearest-cluster distance).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Key Formulas & Metrics"}, {"term": "Davies-Bouldin Index", "definition": "$\\frac{1}{k}\\sum_{i=1}^k \\max_{j \\neq i} \\frac{s_i + s_j}{d_{ij}}$ ($s$ = cluster dispersion, $d_{ij}$ = distance between centroids).", "deck_num": 8, "deck": "Data Preparation - II (`Data Preparation-II.pptx`)", "section": "Key Formulas & Metrics"}, {"term": "Sigmoid & Derivative", "definition": "$\\sigma(x) = \\frac{1}{1+e^{-x}}$ has derivative $\\sigma'(x) = \\sigma(x)(1-\\sigma(x))$ with a maximum of $0.25$ at $x=0$. Repeated multiplication via the chain rule across layers shrinks gradients exponentially (e.g., scaling by $\\le 0.25$ per layer), causing early layers to learn much more slowly than later layers.", "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Why Gradients Vanish & How to Mitigate"}, {"term": "Optimization & Gradient Descent", "definition": "Minimizing loss $\\sum_{i=1}^N \\ell(f_W(x_i), y_i)$ via small step updates $w^{(t+1)} = w^{(t)} - \\alpha \\frac{d\\ell}{dy}$ (as written on the slide).", "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Why Gradients Vanish & How to Mitigate"}, {"term": "Layer-Wise Pre-training & Autoencoders", "definition": "Train layers bottom-up (e.g., autoencoders learning compressed bottleneck representations $z$ or denoising $x$ from corrupted $\\bar{x}$), then fine-tune end-to-end with backpropagation.", "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Why Gradients Vanish & How to Mitigate"}, {"term": "Modern Remedies", "definition": "ReLU (derivative $1$ for positive inputs), Xavier/Glorot or He weight initialization (avoiding all-zero weights), Batch Normalization, Regularization, and Dropout.", "deck_num": 9, "deck": "Deep Learning: Vanishing Gradient & Training (`Deep Learning Vanishing Training.pptx`)", "section": "Why Gradients Vanish & How to Mitigate"}, {"term": "Supervised Deep Learning Models", "definition": "FNNs / MLPs, CNNs, RNNs, LSTMs, Transformers.", "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Highlights"}, {"term": "Unsupervised Deep Learning Models", "definition": "Autoencoders (AEs), Variational Autoencoders (VAEs), Generative Adversarial Networks (GANs), Self-Organizing Maps (SOMs), Restricted Boltzmann Machines (RBMs), Deep Belief Networks (DBNs).", "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Highlights"}, {"term": "SOM Mechanics", "definition": "2D neuron grid with weight vectors $w_i$; Best Matching Unit (BMU) via minimum Euclidean distance $c = \\arg\\min_i \\|x - w_i\\|$, followed by neighborhood weight adaptation $w_i(t+1) = w_i(t) + \\alpha(t) \\cdot h_{ci}(t) \\cdot (x - w_i(t))$.", "deck_num": 10, "deck": "Deep Learning (`Deep Learning.pptx`)", "section": "Highlights"}, {"term": "RL Loop", "definition": "Agent interacts with Environment, observes State ($S_t$), takes Action ($A_t$), receives scalar Reward ($R_{t+1}$), transitions to $S_{t+1}$.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Core Components & MDP Formalization"}, {"term": "Policy ($\\pi$)", "definition": "Maps states to action probabilities: $\\pi(a \\mid s) = P(A_t = a \\mid S_t = s)$.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Core Components & MDP Formalization"}, {"term": "Value Function", "definition": "$V(s)$ or $Q(s, a)$ predicts expected future reward. $V^\\pi(s) = \\mathbb{E}_\\pi[G_t \\mid S_t = s]$.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Core Components & MDP Formalization"}, {"term": "Return ($G_t$)", "definition": "Discounted cumulative future reward with $\\gamma \\in [0, 1]$ ($\\gamma=0$ myopic, $\\gamma \\approx 1$ far-sighted):", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Core Components & MDP Formalization"}, {"term": "Markov Decision Process (MDP)", "definition": "Tuple $(S, A, P, R, \\gamma)$ where $S$ = finite states, $A$ = finite actions, $P(s' \\mid s, a)$ = transition probability, $R(s, a, s')$ = reward function, $\\gamma$ = discount factor.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Core Components & MDP Formalization"}, {"term": "Maze Q-Table Game", "definition": "4x4 grid (`SFFFFHFHFFFHHFFG`), actions `{1: Left, 2: Down, 3: Right, 4: Up}`, rewards: Goal (`G`) $+10$, Hole (`H`) $0$ (or $-1$), Floor (`F`) $1$.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Exercises & Worked Examples"}, {"term": "Robot Vacuum Demo (Two-Room House)", "definition": "States `{Room A, Room B}`, actions `{Move to A, Move to B}`, reward $+100$ for entering Room B, $\\alpha = 0.1$, $\\gamma = 0.9$, initial Q-table of zeros.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Exercises & Worked Examples"}, {"term": "Bellman Expectation Example (Maze)", "definition": "Square next to goal, $\\pi = 50\\%$ Right / $50\\%$ Left, $\\gamma = 0.9$. Right gives $1 + 0.9(0) = 1$; Left gives $0 + 0.9(0.5) = 0.45$. Result: $V^\\pi(s) = 0.5(1) + 0.5(0.45) = 0.725$.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Exercises & Worked Examples"}, {"term": "Curse of Dimensionality", "definition": "Atari ($210 \\times 160 \\times 3$ pixels $\\rightarrow > 10^{178000}$ states) and continuous robotics joint angles make Q-tables infeasible.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Q-Learning, Bellman Optimality & Function Approximation"}, {"term": "Function Approximation & DQN", "definition": "$Q(s, a) \\approx Q(s, a; \\theta)$ using neural networks.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Q-Learning, Bellman Optimality & Function Approximation"}, {"term": "Policy-Based Learning", "definition": "Directly learns $\\pi(a \\mid s; \\theta)$; handles stochastic policies and continuous action spaces naturally.", "deck_num": 11, "deck": "Deep Reinforcement Learning (`Deep Reinforcement Learning.pptx`)", "section": "Q-Learning, Bellman Optimality & Function Approximation"}, {"term": "Bagging (Bootstrap Aggregating)", "definition": "Trains multiple independent weak learners (low bias, high variance) in parallel on bootstrapped subsets to reduce **variance**:", "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Core Ensemble Strategies"}, {"term": "Boosting", "definition": "Trains weak learners (high bias, low variance) sequentially; each new model focuses on correcting prior errors/misclassified points to reduce **bias** (e.g., AdaBoost, Gradient Boosting, XGBoost).", "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Core Ensemble Strategies"}, {"term": "Stacking (Stacked Generalization)", "definition": "Trains multiple (often heterogeneous) base models and combines them with a meta-model.", "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Core Ensemble Strategies"}, {"term": "Student Performance Dataset (UCI)", "definition": "649 instances, 30 features (demographic, social, school-related); target is final grade `G3`.", "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Decision Trees, Random Forests & Dataset"}, {"term": "Random Forest", "definition": "Extends bagging for decision trees by considering only a **random subset of features** at each split, decorrelating trees.", "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Decision Trees, Random Forests & Dataset"}, {"term": "Advantages", "definition": "High out-of-the-box accuracy, robust to overfitting, captures non-linearities, no feature scaling needed, built-in OOB validation, provides feature importance.", "deck_num": 12, "deck": "Ensemble Learning & Random Forests (`Ensemble Learning & Random Forests.pptx`)", "section": "Decision Trees, Random Forests & Dataset"}, {"term": "Additive Prediction", "definition": "$F_m(x) = F_{m-1}(x) + h_m(x)$.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "GBM & Worked Housing Prices Example"}, {"term": "Pseudo-Residuals", "definition": "$r_{im} = -\\left[\\frac{\\partial L(y_i, F(x_i))}{\\partial F(x_i)}\\right]_{F=F_{m-1}}$. For MSE $L = \\frac{1}{2}(y - \\hat{y})^2$, this is simply $(y - \\hat{y})$.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "GBM & Worked Housing Prices Example"}, {"term": "Initial Prediction", "definition": "$F_0(x) = \\arg\\min_\\gamma \\sum_{i=1}^N L(y_i, \\gamma)$.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "GBM & Worked Housing Prices Example"}, {"term": "House Prices Example", "definition": "True prices `[150k, 200k, 270k, 300k]` $\\rightarrow F_0 = 230k$; pseudo-residuals `r1 = [-80k, -30k, +40k, +70k]`.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "GBM & Worked Housing Prices Example"}, {"term": "Update", "definition": "$\\text{New\\_Prediction} = \\text{Old\\_Prediction} + (\\text{learning\\_rate} \\times \\text{Error\\_Tree\\_Prediction})$.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "GBM & Worked Housing Prices Example"}, {"term": "Sparsity-Aware Split Finding", "definition": "Learns optimal default direction for missing/`NaN` values.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "XGBoost Mathematics & System Optimizations"}, {"term": "System Optimizations", "definition": "Parallelized split finding across features, cache-awareness, out-of-core block computation.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "XGBoost Mathematics & System Optimizations"}, {"term": "Key Hyperparameters", "definition": "`n_estimators`, `eta` (`0.01–0.3`), `max_depth` (`3–10`), `subsample` (`0.5–1.0`), `gamma`, `lambda` (L2), `alpha` (L1), plus `early_stopping_rounds`.", "deck_num": 13, "deck": "Gradient Boosting and XGBoost (`Gradient Boosting and XGBoost.pptx`)", "section": "XGBoost Mathematics & System Optimizations"}, {"term": "Stopping Criteria", "definition": "(1) Slope close to zero (in practice step size $\\le 0.001$), or (2) maximum number of steps reached (e.g., $\\ge 1000$).", "deck_num": 14, "deck": "Gradient Descent Learning (`Gradient Descent learning.pptx`)", "section": "Worked Example: Bill ($) vs. Tip ($)"}, {"term": "OLS", "definition": "$J(\\beta) = \\text{RSS} = \\sum_{i=1}^n (y_i - \\mathbf{x}_i^T \\beta)^2$", "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Cost Functions"}, {"term": "Ridge (L2)", "definition": "$J(\\beta)_{\\text{Ridge}} = \\text{RSS} + \\alpha \\sum_{j=1}^p \\beta_j^2$ — shrinks coefficients toward zero without setting them exactly to zero; handles multicollinearity well.", "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Cost Functions"}, {"term": "Lasso (L1)", "definition": "$J(\\beta)_{\\text{Lasso}} = \\text{RSS} + \\alpha \\sum_{j=1}^p |\\beta_j|$ — can shrink coefficients to exactly zero, performing automatic feature selection for sparse, interpretable models.", "deck_num": 16, "deck": "Polynomial Regression, Lasso & Ridge Regression (`Polynomial regression, Lasso, Ridge regression.pptx`)", "section": "Cost Functions"}, {"term": "LSTM Architecture", "definition": "Cell state highway + Forget ($f_t$), Input ($i_t$), and Output ($o_t$) gates", "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Highlights"}, {"term": "Worked Step ($t=1$)", "definition": "Given $W_{hx} = 0.82$, $W_{hh} = 0.7$, $W_{hy} = 1.2$, $x_1 = 1.0$, $h_0 = 0$:", "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Core Equations & Worked Numerical Example"}, {"term": "LSTM Cell State Update", "definition": "$C_t = f_t \\cdot C_{t-1} + i_t \\cdot \\tilde{C}_t$", "deck_num": 17, "deck": "Recurrent Neural Networks & LSTM (`Recurrent Neural Networks.pptx`)", "section": "Core Equations & Worked Numerical Example"}, {"term": "Unequal variances t-test", "definition": "$t = \\frac{\\bar{X}_1 - \\bar{X}_2}{\\sqrt{\\frac{s_1^2}{n_1} + \\frac{s_2^2}{n_2}}}$", "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Key Formulas"}, {"term": "Conditional Probability", "definition": "$P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} \\implies P(A \\cap B) = P(A \\mid B) P(B)$", "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Key Formulas"}, {"term": "Bayes' Theorem", "definition": "$P(A \\mid B) = \\frac{P(B \\mid A) P(A)}{P(B)}$", "deck_num": 18, "deck": "Statistics for Data Science and AI (`Statistics for Data Science and AI (1).pptx`)", "section": "Key Formulas"}, {"term": "Hyperplane in $m$ dimensions", "definition": "$\\beta_0 + \\beta_1 x_1 + \\dots + \\beta_m x_m = 0$ (with $\\sum_{j=1}^m \\beta_j = 1$ as noted on slide; separating property: $y_i(\\beta_0 + x_i^T \\beta) > 0$).", "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation"}, {"term": "Margin Width", "definition": "$\\text{Width} = \\frac{2}{\\|\\beta\\|}$.", "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation"}, {"term": "Hard-Margin SVM", "definition": "$\\min_{\\beta, \\beta_0} \\frac{1}{2}\\|\\beta\\|^2$ subject to $y_i(\\beta_0 + x_i^T \\beta) \\ge 1$ for all $i$.", "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation"}, {"term": "Soft-Margin SVM", "definition": "$\\min_{\\beta, \\beta_0, \\xi} \\frac{1}{2}\\|\\beta\\|^2 + C \\sum_i \\xi_i$ subject to $y_i(\\beta_0 + x_i^T \\beta) \\ge 1 - \\xi_i, \\; \\xi_i \\ge 0$:", "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation"}, {"term": "Polynomial", "definition": "$K(x, z) = (\\gamma x^T z + r)^d$", "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation"}, {"term": "RBF / Gaussian", "definition": "$K(x, z) = \\exp(-\\gamma \\|x - z\\|^2)$", "deck_num": 19, "deck": "Support Vector Machines (`Support Vector Machine.pptx`)", "section": "Mathematical Formulation"}];
+
+const STOPWORDS = new Set([
+  "the","is","are","was","were","a","an","of","to","in","and","or","for","on","with","as","by","at",
+  "from","that","this","it","be","which","what","when","where","who","whom","whose","why","how",
+  "can","could","will","would","should","may","might","must","do","does","did","have","has","had",
+  "not","no","yes","true","false","following","question","answer","select","choose","correct","best"
+]);
+
+// Populate deck selector
+const deckSelect = document.getElementById("deckSelect");
+const uniqueDecks = [];
+const deckMap = new Map();
+ENTRIES.forEach(e => {
+  if (!deckMap.has(e.deck_num)) {
+    deckMap.set(e.deck_num, e.deck);
+    uniqueDecks.push({ num: e.deck_num, name: e.deck });
+  }
+});
+uniqueDecks.sort((a, b) => a.num - b.num).forEach(d => {
+  const opt = document.createElement("option");
+  opt.value = String(d.num);
+  opt.textContent = `${d.num}. ${d.name}`;
+  deckSelect.appendChild(opt);
+});
+
+const searchInput = document.getElementById("searchInput");
+const includeCodeChk = document.getElementById("includeCodeChk");
+const fuzzyChk = document.getElementById("fuzzyChk");
+const resultsContainer = document.getElementById("resultsContainer");
+const topHitContainer = document.getElementById("topHitContainer");
+const resultStats = document.getElementById("resultStats");
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Lightweight Markdown + math-preserving formatter
+function formatMarkdown(md, tokens) {
+  let html = escapeHtml(md);
+  // Bold **...**
+  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  // Inline code `...`
+  html = html.replace(/`([^`]+)`/g, "<code style='background:#0f172a;padding:1px 5px;border-radius:4px;color:#7dd3fc;'>$1</code>");
+
+  // Highlight query tokens outside HTML tags and LaTeX blocks
+  if (tokens && tokens.length > 0) {
+    const valid = tokens.filter(t => t.length >= 2).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (valid.length) {
+      const rx = new RegExp(`(${valid.join("|")})`, "gi");
+      html = html.split(/(<[^>]+>|\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g).map(part => {
+        if (!part || part.startsWith("<") || part.startsWith("$")) return part;
+        return part.replace(rx, "<mark>$1</mark>");
+      }).join("");
+    }
+  }
+
+  // Convert bullet lines to list
+  const lines = html.split("\n");
+  let out = [];
+  let inList = false;
+  for (const line of lines) {
+    const m = line.match(/^\s*[-*]\s+(.+)$/);
+    if (m) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push(`<li>${m[1]}</li>`);
+    } else {
+      if (inList) { out.push("</ul>"); inList = false; }
+      if (line.trim()) out.push(`<div>${line}</div>`);
+    }
+  }
+  if (inList) out.push("</ul>");
+  return out.join("");
+}
+
+function tokenizeQuery(q) {
+  return q.toLowerCase()
+    .replace(/[^a-z0-9_+\-*/=.]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(w => w.length > 0 && !STOPWORDS.has(w));
+}
+
+// Fast Levenshtein distance for spelling bee / typo tolerance
+function levenshtein(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => i);
+  for (let j = 1; j <= b.length; j++) {
+    let prev = dp[0];
+    dp[0] = j;
+    for (let i = 1; i <= a.length; i++) {
+      const tmp = dp[i];
+      dp[i] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[a.length];
+}
+
+function scoreEntry(entry, rawQuery, tokens, fuzzy) {
+  if (!rawQuery.trim()) return 1;
+  const qLower = rawQuery.toLowerCase().trim();
+  const titleText = `${entry.deck} ${entry.section}`.toLowerCase();
+  const bodyText = entry.content.toLowerCase();
+  const fullText = `${titleText} ${bodyText}`;
+
+  let score = 0;
+  if (fullText.includes(qLower)) score += 35;
+  if (titleText.includes(qLower)) score += 25;
+
+  let matchedTokens = 0;
+  let wordsCache = null;
+
+  for (const tok of tokens) {
+    if (titleText.includes(tok)) {
+      score += 12;
+      matchedTokens++;
+    } else if (bodyText.includes(tok)) {
+      score += 6;
+      matchedTokens++;
+    } else if (fuzzy && tok.length >= 4) {
+      if (!wordsCache) {
+        wordsCache = Array.from(new Set(fullText.split(/[^a-z0-9_]+/).filter(w => w.length >= 4)));
+      }
+      if (wordsCache.some(w => levenshtein(tok, w) <= 1)) {
+        score += 3;
+        matchedTokens++;
+      }
+    }
+  }
+
+  if (tokens.length > 0 && matchedTokens === 0) return 0;
+  // Bonus for matching all tokens (critical for Kahoot multi-keyword questions)
+  if (tokens.length > 1 && matchedTokens === tokens.length) score += 20;
+  if (entry.type === "note") score += 2;
+  return score;
+}
+
+function extractBestSnippets(content, tokens) {
+  if (!tokens.length) return "";
+  const lines = content.split("\n").map(l => l.trim()).filter(Boolean);
+  let bestLine = "";
+  let bestCount = 0;
+  for (const line of lines) {
+    const low = line.toLowerCase();
+    let c = 0;
+    for (const t of tokens) if (low.includes(t)) c++;
+    if (c > bestCount) { bestCount = c; bestLine = line; }
+  }
+  return bestLine;
+}
+
+function renderSearch() {
+  const rawQuery = searchInput.value;
+  const tokens = tokenizeQuery(rawQuery);
+  const deckVal = deckSelect.value;
+  const showCode = includeCodeChk.checked;
+  const fuzzy = fuzzyChk.checked;
+
+  const filtered = ENTRIES.filter(e => {
+    if (deckVal !== "all" && String(e.deck_num) !== deckVal) return false;
+    if (!showCode && e.type === "code") return false;
+    return true;
+  });
+
+  const scored = [];
+  for (const e of filtered) {
+    const s = scoreEntry(e, rawQuery, tokens, fuzzy);
+    if (s > 0) scored.push({ entry: e, score: s });
+  }
+
+  if (rawQuery.trim()) {
+    scored.sort((a, b) => b.score - a.score || a.entry.id - b.entry.id);
+  }
+
+  resultStats.textContent = rawQuery.trim()
+    ? `Found ${scored.length} matching sections in <1ms`
+    : `Showing all ${scored.length} sections across 19 presentations`;
+
+  // Render Top Instant Answer Banner when searching
+  if (rawQuery.trim() && scored.length > 0) {
+    const top = scored[0].entry;
+    const bestLine = extractBestSnippets(top.content, tokens);
+    topHitContainer.innerHTML = `
+      <div class="top-hit">
+        <span class="top-hit-badge">⚡ Top Instant Match • Deck ${top.deck_num}</span>
+        <div class="card-title">${escapeHtml(top.deck)} → ${escapeHtml(top.section)}</div>
+        ${bestLine ? `<div style="margin-bottom:8px; padding:8px 10px; background:rgba(0,0,0,0.28); border-radius:7px; font-size:0.95rem;">${formatMarkdown(bestLine, tokens)}</div>` : ""}
+        <div class="card-body">${top.type === "code" ? `<pre class="code-block">${escapeHtml(top.content)}</pre>` : formatMarkdown(top.content, tokens)}</div>
+      </div>
+    `;
+  } else {
+    topHitContainer.innerHTML = "";
+  }
+
+  const listToRender = (rawQuery.trim() ? scored.slice(1, 35) : scored.slice(0, 40));
+  resultsContainer.innerHTML = listToRender.map(({ entry }) => `
+    <div class="card">
+      <div class="card-meta">
+        <span>Deck ${entry.deck_num}: ${escapeHtml(entry.deck)}</span>
+        <span>${entry.type === "code" ? "🐍 Python" : "📝 Notes"}</span>
+      </div>
+      <div class="card-title">${escapeHtml(entry.section)}</div>
+      <div class="card-body">
+        ${entry.type === "code"
+          ? `<pre class="code-block">${escapeHtml(entry.content)}</pre>`
+          : formatMarkdown(entry.content, tokens)}
+      </div>
+    </div>
+  `).join("");
+
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+}
+
+searchInput.addEventListener("input", renderSearch);
+deckSelect.addEventListener("change", renderSearch);
+includeCodeChk.addEventListener("change", renderSearch);
+fuzzyChk.addEventListener("change", renderSearch);
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  searchInput.value = "";
+  searchInput.focus();
+  renderSearch();
+});
+
+// Keyboard shortcuts: '/' to focus search, 'Esc' to clear
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+    e.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  } else if (e.key === "Escape") {
+    searchInput.value = "";
+    searchInput.focus();
+    renderSearch();
+  }
+});
+
+// Mode switching
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const target = btn.dataset.tab;
+    ["searchTab", "glossaryTab", "beeTab"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== target);
+    });
+    if (target === "glossaryTab") renderGlossary();
+    if (target === "beeTab" && !currentBeeItem) nextBeePrompt();
+  });
+});
+
+// Glossary & Spelling Index
+const glossaryFilter = document.getElementById("glossaryFilter");
+const glossaryContainer = document.getElementById("glossaryContainer");
+const glossaryStats = document.getElementById("glossaryStats");
+
+function speakWord(text) {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function renderGlossary() {
+  const q = glossaryFilter.value.toLowerCase().trim();
+  const items = VOCAB.filter(v =>
+    !q || v.term.toLowerCase().includes(q) || v.definition.toLowerCase().includes(q) || v.deck.toLowerCase().includes(q)
+  );
+  glossaryStats.textContent = `${items.length} indexed terms & definitions`;
+  glossaryContainer.innerHTML = items.map(v => `
+    <div class="term-card">
+      <div class="term-word">
+        <span>${escapeHtml(v.term)}</span>
+        <button class="btn" style="padding:2px 7px;font-size:0.75rem;" onclick="speakWord(${JSON.stringify(v.term)})" title="Pronounce">🔊</button>
+      </div>
+      <div style="font-size:0.72rem;color:var(--accent-2);margin-top:2px;">Deck ${v.deck_num}: ${escapeHtml(v.deck)}</div>
+      <div class="term-def">${formatMarkdown(v.definition, q ? [q] : [])}</div>
+    </div>
+  `).join("");
+  if (window.renderMathInElement) {
+    renderMathInElement(glossaryContainer, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+}
+glossaryFilter.addEventListener("input", renderGlossary);
+
+// Spelling Bee / Rapid Recall Mode
+let currentBeeItem = null;
+let beeCorrect = 0, beeTotal = 0, beeStreak = 0;
+const beeClue = document.getElementById("beeClue");
+const beeInput = document.getElementById("beeInput");
+const beeFeedback = document.getElementById("beeFeedback");
+const beeScore = document.getElementById("beeScore");
+
+function maskTermInClue(def, term) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return def.replace(new RegExp(escaped, "gi"), "_______");
+}
+
+function nextBeePrompt() {
+  if (!VOCAB.length) return;
+  currentBeeItem = VOCAB[Math.floor(Math.random() * VOCAB.length)];
+  const masked = maskTermInClue(currentBeeItem.definition, currentBeeItem.term);
+  beeClue.innerHTML = `<div style="font-size:0.75rem;color:var(--accent);margin-bottom:4px;">Deck ${currentBeeItem.deck_num}: ${escapeHtml(currentBeeItem.deck)}</div>${formatMarkdown(masked, [])}`;
+  beeInput.value = "";
+  beeFeedback.textContent = "";
+  beeInput.focus();
+  if (window.renderMathInElement) {
+    renderMathInElement(beeClue, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+}
+
+function checkBeeSpelling() {
+  if (!currentBeeItem) return;
+  const guess = beeInput.value.trim();
+  if (!guess) return;
+  beeTotal++;
+  const target = currentBeeItem.term.trim();
+  if (guess.toLowerCase() === target.toLowerCase()) {
+    beeCorrect++;
+    beeStreak++;
+    beeFeedback.style.color = "var(--green)";
+    beeFeedback.textContent = `✅ Exact match! "${target}"`;
+  } else {
+    const dist = levenshtein(guess.toLowerCase(), target.toLowerCase());
+    beeStreak = 0;
+    beeFeedback.style.color = "var(--red)";
+    beeFeedback.textContent = dist <= 2
+      ? `⚠️ Close (edit distance ${dist})! Correct spelling: "${target}"`
+      : `❌ Incorrect. Correct spelling: "${target}"`;
+  }
+  beeScore.textContent = `Score: ${beeCorrect} / ${beeTotal} | Streak: ${beeStreak}`;
+}
+
+document.getElementById("beeCheckBtn").addEventListener("click", checkBeeSpelling);
+document.getElementById("beeNextBtn").addEventListener("click", nextBeePrompt);
+document.getElementById("beeSpeakBtn").addEventListener("click", () => currentBeeItem && speakWord(currentBeeItem.term));
+document.getElementById("beeHintBtn").addEventListener("click", () => {
+  if (!currentBeeItem) return;
+  const t = currentBeeItem.term;
+  beeFeedback.style.color = "var(--amber)";
+  beeFeedback.textContent = `💡 Starts with "${t.slice(0, 2)}..." (${t.length} chars)`;
+});
+beeInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") checkBeeSpelling();
+});
+
+// Client-side OCR for Images / Screenshots (Paste, Drop, or Upload)
+const ocrZone = document.getElementById("ocrZone");
+const ocrFileInput = document.getElementById("ocrFileInput");
+const ocrPreview = document.getElementById("ocrPreview");
+const ocrStatus = document.getElementById("ocrStatus");
+const ocrText = document.getElementById("ocrText");
+const ocrChips = document.getElementById("ocrChips");
+
+function buildOcrChips(text) {
+  const words = Array.from(new Set(tokenizeQuery(text))).slice(0, 14);
+  ocrChips.innerHTML = words.map(w => `<span class="chip" data-word="${escapeHtml(w)}">+ ${escapeHtml(w)}</span>`).join("");
+  ocrChips.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      searchInput.value = chip.dataset.word;
+      renderSearch();
+    });
+  });
+}
+
+async function runOcrOnBlob(blob) {
+  const url = URL.createObjectURL(blob);
+  ocrPreview.src = url;
+  ocrPreview.style.display = "block";
+  ocrStatus.textContent = "⏳ Analyzing screenshot text with OCR...";
+
+  try {
+    const result = await Tesseract.recognize(blob, "eng");
+    const cleaned = result.data.text.replace(/\s+/g, " ").trim();
+    ocrText.value = cleaned;
+    ocrStatus.textContent = cleaned
+      ? `✅ Extracted ${cleaned.length} chars — auto-searching!`
+      : "⚠️ No readable text detected in image.";
+    if (cleaned) {
+      buildOcrChips(cleaned);
+      // Extract top keywords to avoid Kahoot UI noise
+      const kw = tokenizeQuery(cleaned).slice(0, 8).join(" ");
+      searchInput.value = kw || cleaned;
+      // Switch to search tab automatically
+      document.querySelector('.tab-btn[data-tab="searchTab"]').click();
+      renderSearch();
+    }
+  } catch (err) {
+    ocrStatus.textContent = "❌ OCR error: " + err.message;
+  }
+}
+
+ocrZone.addEventListener("click", () => ocrFileInput.click());
+ocrFileInput.addEventListener("change", (e) => {
+  if (e.target.files && e.target.files[0]) runOcrOnBlob(e.target.files[0]);
+});
+ocrZone.addEventListener("dragover", (e) => { e.preventDefault(); ocrZone.classList.add("dragover"); });
+ocrZone.addEventListener("dragleave", () => ocrZone.classList.remove("dragover"));
+ocrZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  ocrZone.classList.remove("dragover");
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) runOcrOnBlob(e.dataTransfer.files[0]);
+});
+
+// Global paste listener so Ctrl+V anywhere immediately OCRs a screenshot!
+window.addEventListener("paste", (e) => {
+  const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+  for (const item of items) {
+    if (item.type.indexOf("image") !== -1) {
+      const blob = item.getAsFile();
+      if (blob) {
+        e.preventDefault();
+        runOcrOnBlob(blob);
+        break;
+      }
+    }
+  }
+});
+
+document.getElementById("searchOcrBtn").addEventListener("click", () => {
+  const kw = tokenizeQuery(ocrText.value).slice(0, 10).join(" ");
+  searchInput.value = kw || ocrText.value.trim();
+  renderSearch();
+});
+
+document.getElementById("extractKeywordsBtn").addEventListener("click", () => {
+  const kw = Array.from(new Set(tokenizeQuery(ocrText.value))).join(" ");
+  ocrText.value = kw;
+  searchInput.value = kw;
+  buildOcrChips(kw);
+  renderSearch();
+});
+
+// Initial render
+renderSearch();
+</script>
+</body>
+</html>
