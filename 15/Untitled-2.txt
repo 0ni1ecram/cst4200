@@ -1,0 +1,45 @@
+
+
+Step function: Final output : 0-1
+
+Clasification: 0 -is one class
+                1 is the other class
+                ONLY bINARY /{ pERCEPTRON }
+
+Sigmoid Function: Can handle non-linear function
+                    lEARNING, BASED ON Gradient descent
+                    1 . (1+e ** -x) ** -1
+                    Any value btwn 0 - 1
+                    For classification: With a threshold, if value reater than 0.5 classified as one class or the other class (if lesser)
+
+Tanh Function: Main difference btwn Sigmoid is -1 - 1 (larger range, has negative values)
+
+RelU Function: {can never be negative }
+
+select model with the best result
+
+Linear decision library, for bINARY
+
+Learning in Peceptron: Hebbian Learning, we have actual data compared to trained data set
+                    Finding coefficieant, estimation of weights.
+
+                    X-value correspond to the input variable
+                    if error is = 0, correctly classified, no need to adjusty weight
+
+                    Summation -> Classification -> Calculation of error = Actual - Predicted ( adjust all weights)
+
+                    Eboc / One Cycle
+
+
+Data work flow: Input random weights    
+                Start with first rows {3-features, output of hidden neurons (calculated)}
+                Find value from hidded Layer
+                Hidden layer output as input, to generate output layer
+                Calculate the errors: Actual error - Estimated(output) error
+
+                BACK Propagation: Calculate the hidden layer error, based on output error
+                ehj = hj(1-hj) E(eok * Vjk)
+
+Activaation functiom
+Number of Hidden layrers 
+Learning Rate 

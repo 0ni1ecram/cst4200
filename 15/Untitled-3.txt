@@ -1,0 +1,59 @@
+Auto regression: Time series, time series
+
+Continous data spread  across a particular time: sequence of data , order over a period of time
+
+Fluctuation of data types over time.
+
+Examples: Stock market, Price analysis,  
+
+Visualisation, part of data understanding, Outliers, Distribution of data.
+
+Features of time series data, Visualisation will help in the determination of these xtics.
+: aid in coosing the best machine learning model to use.
+
+Trend, Seasonality: pattern repeated over a period of time.
+Cyclic Pattern: Regular up n Down
+Noise: Random Fluctuation
+
+Tremd is either upward, or downward
+
+Average, helps in smoothern out the lv
+
+Seasonality: we want to discover what ogies ii
+    - Fixed
+
+    Result of Decomposition: 3-words seasonality and error(observe)
+
+    Use STD ,for seasonality
+    
+    - Compare variance A, variancce.
+
+    Other than Decomposition: Correlation 
+
+
+    Autocorreletion Function
+
+    eg: this wek, we have sale. How to compare with ;aaaa
+
+Sales, oe week, 
+
+Last mont correlation no so p
+
+
+Current data, with 50days less correleted
+Data 
+from: if there is seasonality, could be not represented in the data / graph
+
+ACF could be used to detect seasonality
+
+
+* if no clear seasonality of data, correlation is small
+
+Autoregression: is different due to the variables to predict are continous variables. (Prediction of values using old values.)
+* Target values are own inputs.
+
+AN-NN: Autoregressive Neural Network: Time series forecasting, using 
+
+
+Neural Prophet: build structure of chice, choose the parameters. Tool/Library in python(install using pip)
+*hbAgrregation, should be uided based on preference(not random)
