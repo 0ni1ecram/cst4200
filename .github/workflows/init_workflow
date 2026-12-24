@@ -1,0 +1,83 @@
+name: Publish LaTeX Paper to GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
+      - ".github/workflows/publish-paper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile LaTeX with XeLaTeX
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
+          latexmk_use_xelatex: true
+          pre_compile: |
+            tlmgr install noto || true
+
+      - name: Assemble GitHub Pages site
+        run: |
+          mkdir -p _site
+          cp "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.pdf" _site/paper.pdf
+          touch _site/.nojekyll
+          cat << 'EOF' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>An Empirical Statistical Analytics Framework for Construction Quality, Safety, and Workforce Risk Profiling</title>
+            <style>
+              body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; display: flex; flex-direction: column; height: 100vh; }
+              header { background: #005691; color: #fff; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+              header h1 { font-size: 1rem; margin: 0; font-weight: 600; }
+              header a { background: #fff; color: #005691; text-decoration: none; padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
+              iframe { flex: 1; width: 100%; border: none; }
+            </style>
+          </head>
+          <body>
+            <header>
+              <h1>An Empirical Statistical Analytics Framework for Construction Quality, Safety, and Workforce Risk Profiling</h1>
+              <a href="paper.pdf" download>Download PDF</a>
+            </header>
+            <iframe src="paper.pdf" title="Research Paper PDF"></iframe>
+          </body>
+          </html>
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
