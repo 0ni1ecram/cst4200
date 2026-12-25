@@ -1,4 +1,4 @@
-name: Publish LaTeX Paper to GitHub Pages
+name: Publish Responsive HTML Paper
 
 on:
   push:
@@ -25,49 +25,51 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compile LaTeX with XeLaTeX
-        uses: xu-cheng/latex-action@v4
-        with:
-          root_file: "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
-          latexmk_use_xelatex: true
-          pre_compile: |
-            tlmgr install noto || true
+      - name: Install Pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
 
-      - name: Assemble GitHub Pages site
+      - name: Build responsive HTML with MathJax
         run: |
           mkdir -p _site
-          cp "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.pdf" _site/paper.pdf
           touch _site/.nojekyll
-          cat << 'EOF' > _site/index.html
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>An Empirical Statistical Analytics Framework for Construction Quality, Safety, and Workforce Risk Profiling</title>
-            <style>
-              body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; display: flex; flex-direction: column; height: 100vh; }
-              header { background: #005691; color: #fff; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-              header h1 { font-size: 1rem; margin: 0; font-weight: 600; }
-              header a { background: #fff; color: #005691; text-decoration: none; padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
-              iframe { flex: 1; width: 100%; border: none; }
-            </style>
-          </head>
-          <body>
-            <header>
-              <h1>An Empirical Statistical Analytics Framework for Construction Quality, Safety, and Workforce Risk Profiling</h1>
-              <a href="paper.pdf" download>Download PDF</a>
-            </header>
-            <iframe src="paper.pdf" title="Research Paper PDF"></iframe>
-          </body>
-          </html>
-          EOF
+
+          cat << 'CSS' > _site/style.css
+          :root { --accent: #005691; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; }
+          * { box-sizing: border-box; }
+          body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.7; color: var(--text); background: var(--bg); margin: 0; padding: 1.5rem 1rem; }
+          main { max-width: 860px; margin: 0 auto; background: var(--card); padding: clamp(1.25rem, 4vw, 3rem); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+          h1.title { color: var(--accent); font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.25; margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; }
+          h2, h3 { color: var(--accent); margin-top: 2rem; }
+          nav#TOC { background: #f1f5f9; border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 6px; margin: 1.5rem 0; font-size: 0.95rem; }
+          nav#TOC ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+          table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; display: block; overflow-x: auto; font-size: 0.92rem; }
+          th, td { padding: 0.65rem 0.85rem; border-bottom: 1px solid #cbd5e1; text-align: left; white-space: nowrap; }
+          th { background: #f1f5f9; color: var(--accent); font-weight: 600; }
+          code { background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+          .math.display { overflow-x: auto; padding: 0.5rem 0; }
+          CSS
+
+          pandoc "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex" \
+            -f latex -t html5 \
+            --standalone \
+            --mathjax \
+            --toc \
+            --css=style.css \
+            --metadata title="Empirical Statistical Analytics Framework" \
+            -o _site/index.html
+
+          python3 -c '
+          p = "_site/index.html"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("<body>", "<body><main>", 1).replace("</body>", "</main></body>", 1)
+          open(p, "w", encoding="utf-8").write(s)
+          '
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
