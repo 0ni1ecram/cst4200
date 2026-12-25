@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
+      - "15/Material/Week_2_Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
       - ".github/workflows/publish-paper.yml"
   workflow_dispatch:
 
@@ -47,7 +47,7 @@ jobs:
           .math.display { overflow-x: auto; padding: 0.5rem 0; }
           CSS
 
-          pandoc "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex" \
+          pandoc "15/Material/Week_2_Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex" \
             -f latex -t html5 \
             --standalone \
             --mathjax \
