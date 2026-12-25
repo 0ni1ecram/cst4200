@@ -5,7 +5,7 @@ on:
     branches:
       - master
     paths:
-      - "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
+      - "15/Material/Week_2_Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
       - ".github/workflows/publish-paper.yml"
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
       - name: Compile LaTeX with XeLaTeX
         uses: xu-cheng/latex-action@v4
         with:
-          root_file: "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
+          root_file: "15/Material/Week_2_Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex"
           latexmk_use_xelatex: true
           pre_compile: |
             tlmgr install noto || true
@@ -36,7 +36,7 @@ jobs:
       - name: Assemble GitHub Pages site
         run: |
           mkdir -p _site
-          cp "15/Material/Week_2 Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.pdf" _site/paper.pdf
+          cp "15/Material/Week_2_Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.pdf" _site/paper.pdf
           touch _site/.nojekyll
           cat << 'EOF' > _site/index.html
           <!DOCTYPE html>
