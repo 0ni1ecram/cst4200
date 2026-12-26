@@ -32,6 +32,7 @@ jobs:
         run: |
           mkdir -p _site
           touch _site/.nojekyll
+
           cat << 'CSS' > _site/style.css
           :root { --accent: #005691; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; }
           * { box-sizing: border-box; }
@@ -45,7 +46,6 @@ jobs:
           th, td { padding: 0.65rem 0.85rem; border-bottom: 1px solid #cbd5e1; text-align: left; white-space: nowrap; }
           th { background: #f1f5f9; color: var(--accent); font-weight: 600; }
           code { background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
-          sup { font-size: 0.75em; line-height: 0; position: relative; vertical-align: baseline; top: -0.5em; }
           .math.display { overflow-x: auto; padding: 0.5rem 0; }
           CSS
 
@@ -58,32 +58,12 @@ jobs:
             --metadata title="Empirical Statistical Analytics Framework" \
             -o _site/index.html
 
-          python3 - << 'PY'
-          import re
-
+          python3 -c '
           p = "_site/index.html"
           s = open(p, encoding="utf-8").read()
-
-          # Wrap body in <main>
           s = s.replace("<body>", "<body><main>", 1).replace("</body>", "</main></body>", 1)
-
-          # Replace any lingering local MathJax script reference with jsDelivr CDN
-          s = re.sub(
-              r'<script[^>]+src=["\']/usr/share/javascript/mathjax/[^"\']+["\'][^>]*></script>',
-              '<script id="MathJax-script" async src="https://jsdelivr.net"></script>',
-              s,
-          )
-
-          # Convert unrendered superscripts outside <script>/<style>/math spans into proper <sup> tags
-          parts = re.split(r'(<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<span class="math[^"]*">.*?</span>)', s, flags=re.DOTALL)
-          for i in range(0, len(parts), 2):
-              # Handle braced superscripts like x^{2} or 10^{th}
-              parts[i] = re.sub(r'\^\{([^}]+)\}', r'<sup>\1</sup>', parts[i])
-              # Handle single-token superscripts like R^2 or m^3
-              parts[i] = re.sub(r'(?<=[A-Za-z0-9\)])\^([A-Za-z0-9\+\-]+)', r'<sup>\1</sup>', parts[i])
-
-          open(p, "w", encoding="utf-8").write("".join(parts))
-          PY
+          open(p, "w", encoding="utf-8").write(s)
+          '
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
