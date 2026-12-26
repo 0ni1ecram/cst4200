@@ -52,7 +52,7 @@ jobs:
           pandoc "15/Material/Week_2_Session_2/empirical_statistical_analytics_for_construction_qa_qc_hse_and_workforce_risk_profiling.tex" \
             -f latex -t html5 \
             --standalone \
-            --mathjax="https://jsdelivr.net" \
+            --mathjax="https://cdn.jsdelivr.net/npm/mathjax3jsdelivr.net.................................." \
             --toc \
             --css=style.css \
             --metadata title="Empirical Statistical Analytics Framework" \
